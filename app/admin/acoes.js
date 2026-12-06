@@ -865,7 +865,10 @@ export async function salvarConfigFolha(_estado, formData) {
     const atual = await lerConfigFolha(supabase, id)
     const cpfs = cpfsDoTexto(formData.get('cpfs'))
     if (formData.get('ativo') === 'on' && !cpfs.length) return { erro: 'Informe o CPF do empregado (o eSocial só consulta a folha pelo CPF).' }
-    await gravarConfigFolha(supabase, id, { ...atual, ativo: formData.get('ativo') === 'on', ambiente: formData.get('ambiente'), cpfs })
+    const envioAutomatico = formData.get('automatico') === 'on'
+    // Envio sozinho só faz sentido na folha de verdade: ligar o automático já põe em produção.
+    const ambiente = envioAutomatico ? 'producao' : formData.get('ambiente')
+    await gravarConfigFolha(supabase, id, { ...atual, ativo: formData.get('ativo') === 'on', ambiente, cpfs, envioAutomatico })
   } catch (e) {
     return { erro: e.message }
   }
