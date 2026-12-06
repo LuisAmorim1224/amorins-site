@@ -162,11 +162,12 @@ export default function FolhaPagamento({ cliente, config, folhas, mesSugerido })
   return (
     <div className="formulario">
       <p className="vazio pequeno">
-        Na primeira vez o portal lê no eSocial a folha do mês anterior (o eSocial só libera essa consulta do dia 8 em diante, até 10 por dia); depois repete a folha que ele mesmo enviou. Atualiza salário mínimo e INSS. Nada vai para o eSocial
-        sem o seu clique em &quot;Aprovar e enviar&quot;. Usa o mesmo certificado A1 da nota fiscal
+        Na primeira vez o portal lê no eSocial a folha do mês anterior (o eSocial só libera essa consulta do dia 8 em diante, até 10 por dia); depois repete a folha que ele mesmo enviou. Atualiza salário mínimo e INSS. Do dia 8 ao 15 a rotina das 6h
+        prepara a folha do mês anterior sozinha. Sem o envio automático ligado, nada vai para o eSocial sem o seu clique em
+        &quot;Aprovar e enviar&quot;. Usa o mesmo certificado A1 da nota fiscal
         {cliente.certificado_validade ? ` (vence em ${dataBR(cliente.certificado_validade)})` : ' (ainda não cadastrado)'}.
       </p>
-      <form action={acaoConfig} className="formulario" key={`${config.ativo}|${config.ambiente}|${config.cpfs.join(',')}`}>
+      <form action={acaoConfig} className="formulario" key={`${config.ativo}|${config.ambiente}|${config.cpfs.join(',')}|${config.envioAutomatico}`}>
         <input type="hidden" name="cliente_id" value={cliente.id} />
         <label>
           <input type="checkbox" name="ativo" defaultChecked={config.ativo} /> Fazer a folha deste cliente pelo portal
@@ -181,6 +182,10 @@ export default function FolhaPagamento({ cliente, config, folhas, mesSugerido })
             <option value="homologacao">Produção restrita (teste, sem valor legal)</option>
             <option value="producao">Produção (folha de verdade)</option>
           </select>
+        </label>
+        <label>
+          <input type="checkbox" name="automatico" defaultChecked={config.envioAutomatico} /> Enviar e fechar a folha sozinho no
+          eSocial (produção), sem o meu clique. Se a folha vier com algum aviso, ela fica esperando a minha aprovação.
         </label>
         <div>
           <button disabled={salvandoConfig}>{salvandoConfig ? 'Salvando...' : 'Salvar configuração'}</button>
