@@ -32,7 +32,7 @@ export default function NovoCliente() {
       <p className="vazio">
         Com CNPJ, o cliente entra com o próprio CNPJ e a senha inicial são os 6 primeiros números
         dele; no primeiro acesso ele é obrigado a criar uma senha nova. Com CPF, informe e-mail e
-        senha. A cobrança mensal (vencimento todo dia 5) é ativada depois, na página do cliente,
+        senha. A cobrança mensal (com o valor e o dia de vencimento deste cliente) é ativada depois, na página do cliente,
         quando o valor do honorário estiver definido.
       </p>
       {estado.erro && <p className="erro">{estado.erro}</p>}
