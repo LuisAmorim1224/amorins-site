@@ -17,6 +17,7 @@ import { caminhoDaFoto, PASTA_FOTOS, validarFoto } from '@/lib/recomendacoes'
 import { DIA_VENCIMENTO, hojeNaBahia } from '@/lib/vencimento'
 import { atualizarNotasDeTodos, conferirCodigosNoMunicipio, emitirPedido, importarNotasAnteriores, salvarCertificado, sugerirServicoDoPedido } from '@/lib/nfse'
 import { consultarFolha, prepararFolha, salvarValoresFolha, transmitirFolha } from '@/lib/esocial'
+import { lerConfigFolha, salvarConfigFolha as gravarConfigFolha } from '@/lib/folha-dados'
 import { criarPedido } from '@/lib/pedidos'
 import { resumoSugestao } from '@/lib/servicos'
 
@@ -831,14 +832,11 @@ async function clienteDaFolha(formData) {
 export async function salvarConfigFolha(_estado, formData) {
   await exigirAdmin()
   const id = String(formData.get('cliente_id') || '')
-  const { error } = await createAdminClient()
-    .from('clientes')
-    .update({
-      esocial_ativo: formData.get('ativo') === 'on',
-      esocial_ambiente: formData.get('ambiente') === 'producao' ? 'producao' : 'homologacao',
-    })
-    .eq('id', id)
-  if (error) return { erro: /esocial_/.test(error.message) ? 'Rode antes o arquivo supabase/010_folha.sql no Supabase.' : error.message }
+  try {
+    await gravarConfigFolha(createAdminClient(), id, { ativo: formData.get('ativo') === 'on', ambiente: formData.get('ambiente') })
+  } catch (e) {
+    return { erro: e.message }
+  }
   revalidarCliente(id)
   return { ok: 'Configuração da folha salva.' }
 }
@@ -883,12 +881,12 @@ export async function aprovarFolha(_estado, formData) {
   if (formData.get('confirmo') !== 'on') return { erro: 'Marque a confirmação antes de enviar.' }
   try {
     const cliente = await clienteDaFolha(formData)
-    if (!cliente.esocial_ativo) return { erro: 'Ligue a folha pelo portal na configuração acima.' }
+    if (!(await lerConfigFolha(createAdminClient(), cliente.id)).ativo) return { erro: 'Ligue a folha pelo portal na configuração acima.' }
     const supabase = createAdminClient()
     let folha = await transmitirFolha(supabase, cliente, String(formData.get('folha_id')), usuario.email)
     if (folha.status !== 'erro') {
       await new Promise((ok) => setTimeout(ok, 8000))
-      folha = await consultarFolha(supabase, cliente, folha.id)
+      folha = await consultarFolha(supabase, cliente, folha.per_apur)
     }
     revalidarCliente(cliente.id)
     if (folha.status === 'erro') return { erro: folha.erro }
