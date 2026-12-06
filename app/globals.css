@@ -326,3 +326,10 @@ footer.rodape p + p { margin-top: 8px; }
 .foto-recomendacao-admin { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
 .foto-recomendacao-admin form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .foto-recomendacao-admin input[type=file] { padding: 6px; font-size: 0.85em; }
+
+/* Folha de pagamento (eSocial) no /admin */
+.tabela-folha { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+.tabela-folha th, .tabela-folha td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e0e0e0; }
+.tabela-folha input { width: 110px; }
+.caixa-folha { border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px; margin-top: 12px; }
+.caixa-folha summary { cursor: pointer; }

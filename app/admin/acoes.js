@@ -16,6 +16,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { caminhoDaFoto, PASTA_FOTOS, validarFoto } from '@/lib/recomendacoes'
 import { DIA_VENCIMENTO, hojeNaBahia } from '@/lib/vencimento'
 import { atualizarNotasDeTodos, conferirCodigosNoMunicipio, emitirPedido, importarNotasAnteriores, salvarCertificado, sugerirServicoDoPedido } from '@/lib/nfse'
+import { consultarFolha, prepararFolha, salvarValoresFolha, transmitirFolha } from '@/lib/esocial'
 import { criarPedido } from '@/lib/pedidos'
 import { resumoSugestao } from '@/lib/servicos'
 
@@ -815,4 +816,98 @@ export async function criarServicoDoCnae(formData) {
       { onConflict: 'cliente_id,cod_trib_nac', ignoreDuplicates: true },
     )
   revalidarCliente(clienteId)
+}
+
+// ---------- Folha de pagamento (eSocial) ----------
+// Só o administrador: a folha vai para o eSocial em nome do cliente.
+
+async function clienteDaFolha(formData) {
+  const id = String(formData.get('cliente_id') || '')
+  const { data: cliente } = await createAdminClient().from('clientes').select('*').eq('id', id).maybeSingle()
+  if (!cliente) throw new Error('Cliente não encontrado.')
+  return cliente
+}
+
+export async function salvarConfigFolha(_estado, formData) {
+  await exigirAdmin()
+  const id = String(formData.get('cliente_id') || '')
+  const { error } = await createAdminClient()
+    .from('clientes')
+    .update({
+      esocial_ativo: formData.get('ativo') === 'on',
+      esocial_ambiente: formData.get('ambiente') === 'producao' ? 'producao' : 'homologacao',
+    })
+    .eq('id', id)
+  if (error) return { erro: /esocial_/.test(error.message) ? 'Rode antes o arquivo supabase/010_folha.sql no Supabase.' : error.message }
+  revalidarCliente(id)
+  return { ok: 'Configuração da folha salva.' }
+}
+
+export async function prepararFolhaDoMes(_estado, formData) {
+  await exigirAdmin()
+  try {
+    const cliente = await clienteDaFolha(formData)
+    const tipo = String(formData.get('tipo') || 'mensal')
+    const mes = String(formData.get('mes') || '')
+    const perApur = tipo === '13' ? mes.slice(0, 4) : mes.slice(0, 7)
+    const folha = await prepararFolha(createAdminClient(), cliente, perApur)
+    revalidarCliente(cliente.id)
+    return { ok: `Prévia de ${perApur} pronta. Confira os valores abaixo antes de aprovar.${folha.avisos?.length ? ' Há avisos.' : ''}` }
+  } catch (e) {
+    return { erro: e.message }
+  }
+}
+
+export async function salvarPreviaFolha(_estado, formData) {
+  await exigirAdmin()
+  try {
+    const cliente = await clienteDaFolha(formData)
+    const valores = {}
+    const datas = {}
+    for (const [chave, valor] of formData.entries()) {
+      if (chave.startsWith('v:')) valores[chave.slice(2)] = Number(String(valor).replace(/\./g, '').replace(',', '.'))
+      if (chave.startsWith('d:')) datas[chave.slice(2)] = String(valor)
+    }
+    if (Object.values(valores).some((v) => !(v >= 0))) return { erro: 'Algum valor está inválido.' }
+    await salvarValoresFolha(createAdminClient(), cliente.id, String(formData.get('folha_id')), valores, datas)
+    revalidarCliente(cliente.id)
+    return { ok: 'Valores salvos e totais refeitos.' }
+  } catch (e) {
+    return { erro: e.message }
+  }
+}
+
+// Aprovação do Luis: envia a folha e, depois de aceita, fecha (S-1299). Nada vai sem este clique.
+export async function aprovarFolha(_estado, formData) {
+  const usuario = await exigirAdmin()
+  if (formData.get('confirmo') !== 'on') return { erro: 'Marque a confirmação antes de enviar.' }
+  try {
+    const cliente = await clienteDaFolha(formData)
+    if (!cliente.esocial_ativo) return { erro: 'Ligue a folha pelo portal na configuração acima.' }
+    const supabase = createAdminClient()
+    let folha = await transmitirFolha(supabase, cliente, String(formData.get('folha_id')), usuario.email)
+    if (folha.status !== 'erro') {
+      await new Promise((ok) => setTimeout(ok, 8000))
+      folha = await consultarFolha(supabase, cliente, folha.id)
+    }
+    revalidarCliente(cliente.id)
+    if (folha.status === 'erro') return { erro: folha.erro }
+    return { ok: 'Enviada ao eSocial. Se ainda estiver processando, clique em "Consultar resultado" em alguns minutos.' }
+  } catch (e) {
+    return { erro: e.message }
+  }
+}
+
+export async function consultarFolhaEnviada(_estado, formData) {
+  await exigirAdmin()
+  try {
+    const cliente = await clienteDaFolha(formData)
+    const folha = await consultarFolha(createAdminClient(), cliente, String(formData.get('folha_id')))
+    revalidarCliente(cliente.id)
+    if (folha.status === 'erro') return { erro: folha.erro }
+    if (folha.aguardando) return { ok: 'O eSocial ainda está processando. Tente de novo em alguns minutos.' }
+    return { ok: folha.status === 'fechada' ? 'Folha fechada no eSocial.' : 'Folha aceita; fechamento enviado. Consulte de novo em alguns minutos.' }
+  } catch (e) {
+    return { erro: e.message }
+  }
 }

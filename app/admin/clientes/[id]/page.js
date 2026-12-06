@@ -29,14 +29,20 @@ import EnviarDocumentos from './EnviarDocumentos'
 import NotaAutomatica from './NotaAutomatica'
 import WhatsappCliente from './WhatsappCliente'
 import GuiasAdmin from './GuiasAdmin'
+import FolhaPagamento from './FolhaPagamento'
+import { ehAdmin } from '@/lib/auth'
+import { somarMeses } from '@/lib/folha'
 import { ehGuia, separarGuias } from '@/lib/guias'
 
 // Arquivos das notas aparecem só na lista de notas (com o botão de baixar), não em Documentos.
+// Ler e enviar a folha ao eSocial pode levar alguns segundos.
+export const maxDuration = 120
+
 const caminhosDeNotas = (notas) => new Set((notas || []).flatMap((n) => [n.caminho_arquivo, n.caminho_xml]).filter(Boolean))
 
 export default async function Cliente({ params }) {
   const { id } = await params
-  await exigirAcessoCliente(id)
+  const usuarioLogado = await exigirAcessoCliente(id)
   const supabase = createAdminClient()
   const { data: cliente } = await supabase.from('clientes').select('*').eq('id', id).maybeSingle()
   if (!cliente) notFound()
@@ -71,6 +77,13 @@ export default async function Cliente({ params }) {
     ...(cliente.pendencias || []),
     ...pendenciasAutomaticas({ cliente, socios: socios || [], documentos, hoje: isoDe(hojeNaBahia()) }),
   ]
+  // Folha (eSocial): só o administrador vê e envia.
+  const verFolha = ehAdmin(usuarioLogado)
+  const { data: folhas, error: erroFolhas } = verFolha
+    ? await supabase.from('folhas').select('*').eq('cliente_id', id).order('per_apur', { ascending: false }).limit(6)
+    : { data: [] }
+  const hoje = hojeNaBahia()
+  const mesSugerido = somarMeses(`${hoje.ano}-${String(hoje.mes).padStart(2, '0')}`, -1)
   let cobrancas = []
   let erroCobrancas = false
   if (cliente.asaas_customer_id) {
@@ -166,6 +179,17 @@ export default async function Cliente({ params }) {
             <p className="vazio">Nenhuma nota lançada em {anoAtual}.</p>
           )}
         </div>
+        {verFolha && (
+          <div className="caixa">
+            <h2>Folha de pagamento (eSocial)</h2>
+            <FolhaPagamento
+              cliente={cliente}
+              folhas={folhas || []}
+              mesSugerido={mesSugerido}
+              faltaSql={Boolean(erroFolhas) || cliente.esocial_ambiente === undefined}
+            />
+          </div>
+        )}
         <div className="caixa">
           <h2>Enviar documentos</h2>
           <EnviarDocumentos clienteId={id} />
