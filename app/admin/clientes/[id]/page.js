@@ -16,6 +16,7 @@ import { entrarComoCliente, excluirDocumento, excluirNotaEmitida, pedirNotaPeloE
 import PedidoNota from '@/components/cliente/PedidoNota'
 import LinksNota from '@/components/cliente/LinksNota'
 import AtivarCobranca from './AtivarCobranca'
+import MudarVencimento from './MudarVencimento'
 import CobrancaAvulsa from './CobrancaAvulsa'
 import { precisaTrocarSenha } from '@/lib/auth'
 import { cnpjDoEmailDeLogin, ehEmailDeLogin } from '@/lib/login'
@@ -207,8 +208,10 @@ export default async function Cliente({ params }) {
         <div className="caixa">
           <h2>Cobranças</h2>
           <WhatsappCliente clienteId={id} telefone={cliente.telefone} telefoneReceita={cliente.telefone_receita} />
-          {!cliente.asaas_subscription_id && (
-            <AtivarCobranca clienteId={id} valorAtual={cliente.valor_honorario} />
+          {cliente.asaas_subscription_id ? (
+            <MudarVencimento clienteId={id} diaAtual={cliente.dia_vencimento} />
+          ) : (
+            <AtivarCobranca clienteId={id} valorAtual={cliente.valor_honorario} diaAtual={cliente.dia_vencimento} />
           )}
           <Cobrancas
             cobrancas={cobrancas}

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { atualizarClienteAsaas, criarAssinatura, criarClienteAsaas, criarCobrancaAvulsa } from '@/lib/asaas'
+import { atualizarClienteAsaas, criarAssinatura, criarClienteAsaas, criarCobrancaAvulsa, mudarVencimentoAssinatura } from '@/lib/asaas'
 import { numeroWhatsapp } from '@/lib/cobranca-whatsapp'
 import { competenciaValida, nomeNoArmazenamento } from '@/lib/arquivos-mes'
 import { COOKIE_VER_COMO, ehAdmin, exigirAcessoCliente, exigirAdmin, exigirEquipe } from '@/lib/auth'
@@ -14,7 +14,7 @@ import { fichaParaBanco, REGIMES, tipoDocumento } from '@/lib/ficha'
 import { cnpjDoEmailDeLogin, emailDeLogin, erroNaNovaSenha, senhaInicial } from '@/lib/login'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { caminhoDaFoto, PASTA_FOTOS, validarFoto } from '@/lib/recomendacoes'
-import { DIA_VENCIMENTO, hojeNaBahia } from '@/lib/vencimento'
+import { diaDeVencimento, hojeNaBahia } from '@/lib/vencimento'
 import { atualizarNotasDeTodos, conferirCodigosNoMunicipio, emitirPedido, importarNotasAnteriores, salvarCertificado, sugerirServicoDoPedido } from '@/lib/nfse'
 import { consultarFolha, prepararFolha, salvarValoresFolha, transmitirFolha } from '@/lib/esocial'
 import { cpfsDoTexto, lerConfigFolha, salvarConfigFolha as gravarConfigFolha } from '@/lib/folha-dados'
@@ -178,19 +178,21 @@ async function ativarCobranca(supabase, cliente) {
   const assinatura = await criarAssinatura({
     customerId,
     valor: cliente.valor_honorario,
-    diaVencimento: DIA_VENCIMENTO,
+    diaVencimento: cliente.dia_vencimento,
   })
   await supabase.from('clientes').update({ asaas_subscription_id: assinatura.id }).eq('id', cliente.id)
 }
 
 // A cobrança nunca começa sozinha: o escritório define o valor de cada cliente e confirma
-// aqui. O vencimento é sempre no dia 5.
+// aqui, junto com o dia de vencimento.
 export async function ativarCobrancaMensal(_estado, formData) {
   
   const id = String(formData.get('id'))
   await exigirAcessoCliente(id)
   const valor = Number(String(formData.get('valor') || '').replace(/\./g, '').replace(',', '.'))
   if (!(valor > 0)) return { erro: 'Informe o valor do honorário mensal.' }
+  const dia = diaDeVencimento(formData.get('dia'))
+  if (!dia) return { erro: 'O dia de vencimento precisa ser de 1 a 28.' }
   if (formData.get('confirmo') !== 'sim') return { erro: 'Marque a confirmação antes de ativar a cobrança.' }
 
   const supabase = createAdminClient()
@@ -198,10 +200,10 @@ export async function ativarCobrancaMensal(_estado, formData) {
   if (!cliente) return { erro: 'Cliente não encontrado.' }
   if (cliente.asaas_subscription_id) return { erro: 'A cobrança deste cliente já está ativa.' }
 
-  const atualizado = { ...cliente, valor_honorario: valor, dia_vencimento: DIA_VENCIMENTO }
+  const atualizado = { ...cliente, valor_honorario: valor, dia_vencimento: dia }
   await supabase
     .from('clientes')
-    .update({ valor_honorario: valor, dia_vencimento: DIA_VENCIMENTO })
+    .update({ valor_honorario: valor, dia_vencimento: dia })
     .eq('id', id)
   try {
     await ativarCobranca(supabase, atualizado)
@@ -211,7 +213,33 @@ export async function ativarCobrancaMensal(_estado, formData) {
   }
   revalidatePath(`/admin/clientes/${id}`)
   revalidatePath('/admin')
-  return { ok: `Cobrança ativada: ${valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} todo dia ${DIA_VENCIMENTO}.` }
+  return { ok: `Cobrança ativada: ${valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} todo dia ${dia}.` }
+}
+
+// Troca o dia de vencimento de quem já tem cobrança mensal ativa.
+export async function mudarDiaVencimento(_estado, formData) {
+  const id = String(formData.get('id'))
+  await exigirAcessoCliente(id)
+  const dia = diaDeVencimento(formData.get('dia'))
+  if (!dia) return { erro: 'O dia de vencimento precisa ser de 1 a 28.' }
+
+  const supabase = createAdminClient()
+  const { data: cliente } = await supabase.from('clientes').select('*').eq('id', id).single()
+  if (!cliente) return { erro: 'Cliente não encontrado.' }
+  if (cliente.dia_vencimento === dia) return { ok: `O vencimento já é todo dia ${dia}.` }
+  if (cliente.asaas_subscription_id) {
+    try {
+      await mudarVencimentoAssinatura({ subscriptionId: cliente.asaas_subscription_id, diaVencimento: dia })
+    } catch (e) {
+      return { erro: `O Asaas recusou a mudança: ${e.message}` }
+    }
+  }
+  await supabase.from('clientes').update({ dia_vencimento: dia }).eq('id', id)
+  revalidatePath(`/admin/clientes/${id}`)
+  revalidatePath('/admin')
+  return {
+    ok: `Vencimento mudado para todo dia ${dia}. Vale a partir da próxima cobrança; a que já está em aberto continua com a data antiga.`,
+  }
 }
 
 // Cobrança avulsa (mês em atraso, serviço extra). Também só sai com confirmação.
