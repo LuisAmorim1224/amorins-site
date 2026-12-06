@@ -156,10 +156,9 @@ function Folha({ cliente, folha }) {
   )
 }
 
-export default function FolhaPagamento({ cliente, folhas, mesSugerido, faltaSql }) {
+export default function FolhaPagamento({ cliente, config, folhas, mesSugerido }) {
   const [estadoConfig, acaoConfig, salvandoConfig] = useActionState(salvarConfigFolha, {})
   const [estadoPrep, acaoPrep, preparando] = useActionState(prepararFolhaDoMes, {})
-  if (faltaSql) return <p className="aviso">Para ligar a folha pelo portal, rode o arquivo supabase/010_folha.sql no SQL Editor do Supabase.</p>
   return (
     <div className="formulario">
       <p className="vazio pequeno">
@@ -167,14 +166,14 @@ export default function FolhaPagamento({ cliente, folhas, mesSugerido, faltaSql 
         sem o seu clique em &quot;Aprovar e enviar&quot;. Usa o mesmo certificado A1 da nota fiscal
         {cliente.certificado_validade ? ` (vence em ${dataBR(cliente.certificado_validade)})` : ' (ainda não cadastrado)'}.
       </p>
-      <form action={acaoConfig} className="formulario" key={`${cliente.esocial_ativo}|${cliente.esocial_ambiente}`}>
+      <form action={acaoConfig} className="formulario" key={`${config.ativo}|${config.ambiente}`}>
         <input type="hidden" name="cliente_id" value={cliente.id} />
         <label>
-          <input type="checkbox" name="ativo" defaultChecked={cliente.esocial_ativo} /> Fazer a folha deste cliente pelo portal
+          <input type="checkbox" name="ativo" defaultChecked={config.ativo} /> Fazer a folha deste cliente pelo portal
         </label>
         <label>
           Ambiente de envio
-          <select name="ambiente" defaultValue={cliente.esocial_ambiente || 'homologacao'}>
+          <select name="ambiente" defaultValue={config.ambiente}>
             <option value="homologacao">Produção restrita (teste, sem valor legal)</option>
             <option value="producao">Produção (folha de verdade)</option>
           </select>
@@ -184,7 +183,7 @@ export default function FolhaPagamento({ cliente, folhas, mesSugerido, faltaSql 
         </div>
         <Mensagem estado={estadoConfig} />
       </form>
-      {cliente.esocial_ativo && (
+      {config.ativo && (
         <form action={acaoPrep} className="formulario">
           <input type="hidden" name="cliente_id" value={cliente.id} />
           <div className="duas">

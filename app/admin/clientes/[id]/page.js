@@ -32,6 +32,7 @@ import GuiasAdmin from './GuiasAdmin'
 import FolhaPagamento from './FolhaPagamento'
 import { ehAdmin } from '@/lib/auth'
 import { somarMeses } from '@/lib/folha'
+import { lerConfigFolha, listarFolhas } from '@/lib/folha-dados'
 import { ehGuia, separarGuias } from '@/lib/guias'
 
 // Arquivos das notas aparecem só na lista de notas (com o botão de baixar), não em Documentos.
@@ -79,9 +80,7 @@ export default async function Cliente({ params }) {
   ]
   // Folha (eSocial): só o administrador vê e envia.
   const verFolha = ehAdmin(usuarioLogado)
-  const { data: folhas, error: erroFolhas } = verFolha
-    ? await supabase.from('folhas').select('*').eq('cliente_id', id).order('per_apur', { ascending: false }).limit(6)
-    : { data: [] }
+  const [folhas, configFolha] = verFolha ? await Promise.all([listarFolhas(supabase, id), lerConfigFolha(supabase, id)]) : [[], null]
   const hoje = hojeNaBahia()
   const mesSugerido = somarMeses(`${hoje.ano}-${String(hoje.mes).padStart(2, '0')}`, -1)
   let cobrancas = []
@@ -184,9 +183,9 @@ export default async function Cliente({ params }) {
             <h2>Folha de pagamento (eSocial)</h2>
             <FolhaPagamento
               cliente={cliente}
-              folhas={folhas || []}
+              config={configFolha}
+              folhas={folhas}
               mesSugerido={mesSugerido}
-              faltaSql={Boolean(erroFolhas) || cliente.esocial_ambiente === undefined}
             />
           </div>
         )}
