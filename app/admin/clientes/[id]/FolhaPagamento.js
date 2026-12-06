@@ -162,14 +162,18 @@ export default function FolhaPagamento({ cliente, config, folhas, mesSugerido })
   return (
     <div className="formulario">
       <p className="vazio pequeno">
-        O portal lê no eSocial a folha do mês anterior, repete as mesmas rubricas e atualiza o salário mínimo e o INSS. Nada vai para o eSocial
+        Na primeira vez o portal lê no eSocial a folha do mês anterior (o eSocial só libera essa consulta do dia 8 em diante, até 10 por dia); depois repete a folha que ele mesmo enviou. Atualiza salário mínimo e INSS. Nada vai para o eSocial
         sem o seu clique em &quot;Aprovar e enviar&quot;. Usa o mesmo certificado A1 da nota fiscal
         {cliente.certificado_validade ? ` (vence em ${dataBR(cliente.certificado_validade)})` : ' (ainda não cadastrado)'}.
       </p>
-      <form action={acaoConfig} className="formulario" key={`${config.ativo}|${config.ambiente}`}>
+      <form action={acaoConfig} className="formulario" key={`${config.ativo}|${config.ambiente}|${config.cpfs.join(',')}`}>
         <input type="hidden" name="cliente_id" value={cliente.id} />
         <label>
           <input type="checkbox" name="ativo" defaultChecked={config.ativo} /> Fazer a folha deste cliente pelo portal
+        </label>
+        <label>
+          CPF do(s) empregado(s)
+          <input name="cpfs" defaultValue={config.cpfs.join(', ')} inputMode="numeric" placeholder="000.000.000-00" />
         </label>
         <label>
           Ambiente de envio

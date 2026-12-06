@@ -17,7 +17,7 @@ import { caminhoDaFoto, PASTA_FOTOS, validarFoto } from '@/lib/recomendacoes'
 import { DIA_VENCIMENTO, hojeNaBahia } from '@/lib/vencimento'
 import { atualizarNotasDeTodos, conferirCodigosNoMunicipio, emitirPedido, importarNotasAnteriores, salvarCertificado, sugerirServicoDoPedido } from '@/lib/nfse'
 import { consultarFolha, prepararFolha, salvarValoresFolha, transmitirFolha } from '@/lib/esocial'
-import { lerConfigFolha, salvarConfigFolha as gravarConfigFolha } from '@/lib/folha-dados'
+import { cpfsDoTexto, lerConfigFolha, salvarConfigFolha as gravarConfigFolha } from '@/lib/folha-dados'
 import { criarPedido } from '@/lib/pedidos'
 import { resumoSugestao } from '@/lib/servicos'
 
@@ -833,7 +833,11 @@ export async function salvarConfigFolha(_estado, formData) {
   await exigirAdmin()
   const id = String(formData.get('cliente_id') || '')
   try {
-    await gravarConfigFolha(createAdminClient(), id, { ativo: formData.get('ativo') === 'on', ambiente: formData.get('ambiente') })
+    const supabase = createAdminClient()
+    const atual = await lerConfigFolha(supabase, id)
+    const cpfs = cpfsDoTexto(formData.get('cpfs'))
+    if (formData.get('ativo') === 'on' && !cpfs.length) return { erro: 'Informe o CPF do empregado (o eSocial só consulta a folha pelo CPF).' }
+    await gravarConfigFolha(supabase, id, { ...atual, ativo: formData.get('ativo') === 'on', ambiente: formData.get('ambiente'), cpfs })
   } catch (e) {
     return { erro: e.message }
   }
