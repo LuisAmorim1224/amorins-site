@@ -15,6 +15,7 @@ import { cnpjDoEmailDeLogin, emailDeLogin, erroNaNovaSenha, senhaInicial } from 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { caminhoDaFoto, PASTA_FOTOS, validarFoto } from '@/lib/recomendacoes'
 import { diaDeVencimento, hojeNaBahia } from '@/lib/vencimento'
+import { nomesDoTexto } from '@/lib/holerite'
 import { atualizarNotasDeTodos, conferirCodigosNoMunicipio, emitirPedido, importarNotasAnteriores, salvarCertificado, sugerirServicoDoPedido } from '@/lib/nfse'
 import { consultarFolha, prepararFolha, salvarValoresFolha, transmitirFolha } from '@/lib/esocial'
 import { cpfsDoTexto, lerConfigFolha, salvarConfigFolha as gravarConfigFolha } from '@/lib/folha-dados'
@@ -868,7 +869,8 @@ export async function salvarConfigFolha(_estado, formData) {
     const envioAutomatico = formData.get('automatico') === 'on'
     // Envio sozinho só faz sentido na folha de verdade: ligar o automático já põe em produção.
     const ambiente = envioAutomatico ? 'producao' : formData.get('ambiente')
-    await gravarConfigFolha(supabase, id, { ...atual, ativo: formData.get('ativo') === 'on', ambiente, cpfs, envioAutomatico })
+    const nomes = nomesDoTexto(formData.get('cpfs'))
+    await gravarConfigFolha(supabase, id, { ...atual, ativo: formData.get('ativo') === 'on', ambiente, cpfs, envioAutomatico, nomes })
   } catch (e) {
     return { erro: e.message }
   }

@@ -3,6 +3,8 @@
 import { useActionState } from 'react'
 import { aprovarFolha, consultarFolhaEnviada, prepararFolhaDoMes, salvarConfigFolha, salvarPreviaFolha } from '../../acoes'
 import { nomePeriodo } from '@/lib/folha'
+import { mensagemHolerite, textoDosEmpregados } from '@/lib/holerite-texto'
+import { linkWhatsappPara } from '@/lib/cobranca-whatsapp'
 
 const reais = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const numero = (v) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -152,6 +154,21 @@ function Folha({ cliente, folha }) {
         </p>
       ))}
       {recibos.length > 0 && <p className="vazio pequeno">Recibos: {recibos.join(' · ')}</p>}
+      {folha.holerites?.length > 0 && (
+        <p className="ok">
+          Holerite{folha.holerites.length > 1 ? 's' : ''} na Área do Cliente (Documentos).{' '}
+          <a
+            href={linkWhatsappPara(
+              cliente.telefone || cliente.telefone_receita,
+              mensagemHolerite({ nome: cliente.nome_fantasia || cliente.nome, perApur: folha.per_apur }),
+            )}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Avisar o cliente pelo WhatsApp
+          </a>
+        </p>
+      )}
     </details>
   )
 }
@@ -167,14 +184,14 @@ export default function FolhaPagamento({ cliente, config, folhas, mesSugerido })
         &quot;Aprovar e enviar&quot;. Usa o mesmo certificado A1 da nota fiscal
         {cliente.certificado_validade ? ` (vence em ${dataBR(cliente.certificado_validade)})` : ' (ainda não cadastrado)'}.
       </p>
-      <form action={acaoConfig} className="formulario" key={`${config.ativo}|${config.ambiente}|${config.cpfs.join(',')}|${config.envioAutomatico}`}>
+      <form action={acaoConfig} className="formulario" key={`${config.ativo}|${config.ambiente}|${textoDosEmpregados(config.cpfs, config.nomes)}|${config.envioAutomatico}`}>
         <input type="hidden" name="cliente_id" value={cliente.id} />
         <label>
           <input type="checkbox" name="ativo" defaultChecked={config.ativo} /> Fazer a folha deste cliente pelo portal
         </label>
         <label>
-          CPF do(s) empregado(s)
-          <input name="cpfs" defaultValue={config.cpfs.join(', ')} inputMode="numeric" placeholder="000.000.000-00" />
+          Empregado(s): nome e CPF (separe com ponto e vírgula)
+          <input name="cpfs" defaultValue={textoDosEmpregados(config.cpfs, config.nomes)} placeholder="Nome do empregado - 000.000.000-00" />
         </label>
         <label>
           Ambiente de envio
