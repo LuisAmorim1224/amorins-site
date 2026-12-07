@@ -31,6 +31,8 @@ import NotaAutomatica from './NotaAutomatica'
 import WhatsappCliente from './WhatsappCliente'
 import GuiasAdmin from './GuiasAdmin'
 import FolhaPagamento from './FolhaPagamento'
+import ValoresAberto from './ValoresAberto'
+import { lerValoresAberto } from '@/lib/valores-aberto-dados'
 import { ehAdmin } from '@/lib/auth'
 import { somarMeses } from '@/lib/folha'
 import { lerConfigFolha, listarFolhas } from '@/lib/folha-dados'
@@ -82,6 +84,7 @@ export default async function Cliente({ params }) {
   // Folha (eSocial): só o administrador vê e envia.
   const verFolha = ehAdmin(usuarioLogado)
   const [folhas, configFolha] = verFolha ? await Promise.all([listarFolhas(supabase, id), lerConfigFolha(supabase, id)]) : [[], null]
+  const valoresAberto = await lerValoresAberto(supabase, id)
   const hoje = hojeNaBahia()
   const mesSugerido = somarMeses(`${hoje.ano}-${String(hoje.mes).padStart(2, '0')}`, -1)
   let cobrancas = []
@@ -193,6 +196,15 @@ export default async function Cliente({ params }) {
         <div className="caixa">
           <h2>Enviar documentos</h2>
           <EnviarDocumentos clienteId={id} />
+        </div>
+        <div className="caixa">
+          <h2>Valores em aberto (mostrados ao cliente)</h2>
+          <ValoresAberto
+            clienteId={id}
+            itens={valoresAberto.itens}
+            hoje={isoDe(hoje)}
+            contato={{ nome: cliente.nome_fantasia || cliente.nome, telefone: cliente.telefone || cliente.telefone_receita }}
+          />
         </div>
         <div className="caixa">
           <h2>Guias para pagamento</h2>
