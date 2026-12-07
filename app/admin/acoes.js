@@ -16,6 +16,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { caminhoDaFoto, PASTA_FOTOS, validarFoto } from '@/lib/recomendacoes'
 import { diaDeVencimento, hojeNaBahia } from '@/lib/vencimento'
 import { nomesDoTexto } from '@/lib/holerite'
+import { valoresDoTexto } from '@/lib/valores-aberto'
+import { gravarValoresAberto } from '@/lib/valores-aberto-dados'
 import { atualizarNotasDeTodos, conferirCodigosNoMunicipio, emitirPedido, importarNotasAnteriores, salvarCertificado, sugerirServicoDoPedido } from '@/lib/nfse'
 import { consultarFolha, prepararFolha, publicarGuiaFolha, salvarValoresFolha, transmitirFolha } from '@/lib/esocial'
 import { cpfsDoTexto, lerConfigFolha, lerFolha as lerFolhaDados, salvarConfigFolha as gravarConfigFolha } from '@/lib/folha-dados'
@@ -960,4 +962,21 @@ export async function consultarFolhaEnviada(_estado, formData) {
   } catch (e) {
     return { erro: e.message }
   }
+}
+
+// ---------- Valores em aberto (guias sem pagamento, mostradas ao cliente) ----------
+
+export async function salvarValoresAberto(_estado, formData) {
+  const id = String(formData.get('cliente_id') || '')
+  await exigirAcessoCliente(id)
+  const { itens, erros } = valoresDoTexto(formData.get('valores'))
+  if (erros.length) return { erro: `Não entendi estas linhas: ${erros.join(' | ')}. Use: MM/AAAA valor vencimento (ex.: 04/2026 299,88 20/05/2026).` }
+  try {
+    await gravarValoresAberto(createAdminClient(), id, itens)
+  } catch (e) {
+    return { erro: e.message }
+  }
+  revalidarCliente(id)
+  revalidatePath('/cliente')
+  return { ok: itens.length ? `${itens.length} valor(es) em aberto salvos. O cliente já vê na Área do Cliente.` : 'Lista limpa: nada em aberto para o cliente.' }
 }

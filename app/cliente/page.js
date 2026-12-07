@@ -4,8 +4,11 @@ import Cobrancas from '@/components/Cobrancas'
 import DocumentosPorPasta from '@/components/cliente/DocumentosPorPasta'
 import ArquivosDoMes from '@/components/cliente/ArquivosDoMes'
 import GuiasPagamento from '@/components/cliente/GuiasPagamento'
+import ValoresEmAberto from '@/components/cliente/ValoresEmAberto'
+import { totalEmAberto } from '@/lib/valores-aberto'
+import { lerValoresAberto } from '@/lib/valores-aberto-dados'
 import { nomeParaMostrar } from '@/lib/arquivos-mes'
-import { dataBR } from '@/lib/formato'
+import { dataBR, reais } from '@/lib/formato'
 import { ehGuia, guiasNovas, separarGuias } from '@/lib/guias'
 import { ehArquivoDeTeste, semPedidosDeTeste } from '@/lib/homologacao'
 import EnviarParaEscritorio from '@/components/cliente/EnviarParaEscritorio'
@@ -58,12 +61,14 @@ export default async function AreaDoCliente() {
 
   const hoje = isoDe(hojeNaBahia())
   const supabase = teste ? createAdminClient() : await createClient()
-  const [{ data: cliente }, todosDocumentos, { data: socios }, { data: todosPedidos }, { data: notas }] = await Promise.all([
+  const [{ data: cliente }, todosDocumentos, { data: socios }, { data: todosPedidos }, { data: notas }, valoresAberto] = await Promise.all([
     supabase.from('clientes').select('*').eq('id', user.id).single(),
     listarDocumentos(supabase, user.id),
     supabase.from('socios').select('*').eq('cliente_id', user.id).order('criado_em'),
     supabase.from('pedidos_nota').select('*').eq('cliente_id', user.id).order('criado_em', { ascending: false }).limit(50),
     supabase.from('notas_emitidas').select('*').eq('cliente_id', user.id).order('data_emissao', { ascending: false }).limit(500),
+    // Fica na pasta privada: o servidor lê só o arquivo deste cliente.
+    lerValoresAberto(createAdminClient(), user.id).catch(() => ({ itens: [], atualizado_em: null })),
   ])
   // Notas de teste (homologação) ficam só no painel do escritório.
   const documentos = todosDocumentos.filter((d) => !ehArquivoDeTeste(d))
@@ -133,6 +138,13 @@ export default async function AreaDoCliente() {
             <span className="acao">Ver e baixar →</span>
           </a>
         )}
+        {valoresAberto.itens.length > 0 && (
+          <a href="#valores-aberto" className="aviso-guia">
+            <strong>⚠️ Valores em aberto: {reais(totalEmAberto(valoresAberto.itens))}</strong>
+            <span>{valoresAberto.itens.length === 1 ? '1 guia sem pagamento registrado' : `${valoresAberto.itens.length} guias sem pagamento registrado`}</span>
+            <span className="acao">Ver detalhes →</span>
+          </a>
+        )}
         <PainelResumo
           pendencias={pendencias.length}
           proximaCobranca={proximaCobranca}
@@ -145,6 +157,13 @@ export default async function AreaDoCliente() {
           <h2>Guias para pagamento</h2>
           <GuiasPagamento emAberto={guias.emAberto} pagas={guias.pagas} />
         </div>
+
+        {valoresAberto.itens.length > 0 && (
+          <div className="caixa" id="valores-aberto">
+            <h2>Valores em aberto</h2>
+            <ValoresEmAberto itens={valoresAberto.itens} hoje={hoje} atualizadoEm={valoresAberto.atualizado_em} />
+          </div>
+        )}
 
         <div className="caixa" id="notas">
           <h2>Emitir nota fiscal</h2>
