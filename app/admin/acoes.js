@@ -17,8 +17,8 @@ import { caminhoDaFoto, PASTA_FOTOS, validarFoto } from '@/lib/recomendacoes'
 import { diaDeVencimento, hojeNaBahia } from '@/lib/vencimento'
 import { nomesDoTexto } from '@/lib/holerite'
 import { atualizarNotasDeTodos, conferirCodigosNoMunicipio, emitirPedido, importarNotasAnteriores, salvarCertificado, sugerirServicoDoPedido } from '@/lib/nfse'
-import { consultarFolha, prepararFolha, salvarValoresFolha, transmitirFolha } from '@/lib/esocial'
-import { cpfsDoTexto, lerConfigFolha, salvarConfigFolha as gravarConfigFolha } from '@/lib/folha-dados'
+import { consultarFolha, prepararFolha, publicarGuiaFolha, salvarValoresFolha, transmitirFolha } from '@/lib/esocial'
+import { cpfsDoTexto, lerConfigFolha, lerFolha as lerFolhaDados, salvarConfigFolha as gravarConfigFolha } from '@/lib/folha-dados'
 import { criarPedido } from '@/lib/pedidos'
 import { resumoSugestao } from '@/lib/servicos'
 
@@ -928,6 +928,21 @@ export async function aprovarFolha(_estado, formData) {
     revalidarCliente(cliente.id)
     if (folha.status === 'erro') return { erro: folha.erro }
     return { ok: 'Enviada ao eSocial. Se ainda estiver processando, clique em "Consultar resultado" em alguns minutos.' }
+  } catch (e) {
+    return { erro: e.message }
+  }
+}
+
+export async function emitirGuiaDaFolha(_estado, formData) {
+  await exigirAdmin()
+  try {
+    const cliente = await clienteDaFolha(formData)
+    const supabase = createAdminClient()
+    const folha = await lerFolhaDados(supabase, cliente.id, String(formData.get('folha_id')))
+    if (!folha) return { erro: 'Folha não encontrada.' }
+    await publicarGuiaFolha(supabase, cliente, folha)
+    revalidarCliente(cliente.id)
+    return { ok: 'DAE emitido e colocado na Área do Cliente.' }
   } catch (e) {
     return { erro: e.message }
   }

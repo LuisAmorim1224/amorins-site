@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { aprovarFolha, consultarFolhaEnviada, prepararFolhaDoMes, salvarConfigFolha, salvarPreviaFolha } from '../../acoes'
+import { aprovarFolha, consultarFolhaEnviada, emitirGuiaDaFolha, prepararFolhaDoMes, salvarConfigFolha, salvarPreviaFolha } from '../../acoes'
 import { nomePeriodo } from '@/lib/folha'
 import { mensagemHolerite, textoDosEmpregados } from '@/lib/holerite-texto'
 import { linkWhatsappPara } from '@/lib/cobranca-whatsapp'
@@ -110,6 +110,7 @@ function Previa({ clienteId, folha }) {
 function Folha({ cliente, folha }) {
   const [estadoAprovar, acaoAprovar, enviando] = useActionState(aprovarFolha, {})
   const [estadoConsulta, acaoConsulta, consultando] = useActionState(consultarFolhaEnviada, {})
+  const [estadoGuia, acaoGuia, emitindo] = useActionState(emitirGuiaDaFolha, {})
   const podeAprovar = ['rascunho', 'erro'].includes(folha.status)
   const ambiente = folha.ambiente === 'producao' ? 'PRODUÇÃO (vale de verdade)' : 'produção restrita (teste)'
   const recibos = (folha.lotes || []).flatMap((l) => (l.eventos || []).filter((e) => e.nrRecibo).map((e) => `${l.tipo}: ${e.nrRecibo}`))
@@ -154,13 +155,26 @@ function Folha({ cliente, folha }) {
         </p>
       ))}
       {recibos.length > 0 && <p className="vazio pequeno">Recibos: {recibos.join(' · ')}</p>}
+      {folha.status === 'fechada' && folha.ambiente === 'producao' && (
+        <form action={acaoGuia}>
+          <input type="hidden" name="cliente_id" value={cliente.id} />
+          <input type="hidden" name="folha_id" value={folha.id} />
+          {folha.guia ? (
+            <p className="ok">DAE (INSS + FGTS) na Área do Cliente, em Guias.</p>
+          ) : (
+            folha.erro_guia && <p className="aviso">DAE ainda não saiu: {folha.erro_guia}</p>
+          )}
+          <button disabled={emitindo}>{emitindo ? 'Emitindo...' : folha.guia ? 'Emitir o DAE de novo' : 'Emitir DAE agora'}</button>
+          <Mensagem estado={estadoGuia} />
+        </form>
+      )}
       {folha.holerites?.length > 0 && (
         <p className="ok">
           Holerite{folha.holerites.length > 1 ? 's' : ''} na Área do Cliente (Documentos).{' '}
           <a
             href={linkWhatsappPara(
               cliente.telefone || cliente.telefone_receita,
-              mensagemHolerite({ nome: cliente.nome_fantasia || cliente.nome, perApur: folha.per_apur }),
+              mensagemHolerite({ nome: cliente.nome_fantasia || cliente.nome, perApur: folha.per_apur, comGuia: Boolean(folha.guia) }),
             )}
             target="_blank"
             rel="noreferrer"
