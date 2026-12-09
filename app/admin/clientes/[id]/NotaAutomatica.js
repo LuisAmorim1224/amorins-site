@@ -186,26 +186,31 @@ export default function NotaAutomatica({ cliente, servicos, notasAnteriores, cna
         <p className="vazio">Sem CNAE na ficha. Atualize a ficha pela Receita para ver a correspondência.</p>
       )}
 
-      <h3>Serviços que o cliente fatura</h3>
-      <p className="vazio">
-        Cada pedido usa o código da nota anterior com descrição parecida. Se não houver nota parecida, ou se servir para mais de um
-        serviço, o pedido fica em &quot;Escolher o serviço&quot; para você decidir. Notas anteriores conhecidas: {notasAnteriores}.
-      </p>
-      {servicos.map((s) => (
-        <div key={s.id} className="caixa">
-          <strong>
-            {codigo(s.cod_trib_nac)} · {s.nome}
-          </strong>
-          <Servico clienteId={cliente.id} servico={s} />
-          <form action={excluirServico}>
-            <input type="hidden" name="id" value={s.id} />
-            <button className="perigo">Excluir serviço</button>
-          </form>
-        </div>
-      ))}
-      <details open={!servicos.length}>
-        <summary>Adicionar serviço</summary>
-        <Servico clienteId={cliente.id} />
+      {/* Luis (09/12): serviços recolhidos; abre sozinho quando ainda não há nenhum. */}
+      <details className="subsecao" open={!servicos.length}>
+        <summary>
+          <h3>Serviços que o cliente fatura ({servicos.length})</h3>
+        </summary>
+        <p className="vazio">
+          Cada pedido usa o código da nota anterior com descrição parecida. Se não houver nota parecida, ou se servir para mais de um
+          serviço, o pedido fica em &quot;Escolher o serviço&quot; para você decidir. Notas anteriores conhecidas: {notasAnteriores}.
+        </p>
+        {servicos.map((s) => (
+          <div key={s.id} className="caixa">
+            <strong>
+              {codigo(s.cod_trib_nac)} · {s.nome}
+            </strong>
+            <Servico clienteId={cliente.id} servico={s} />
+            <form action={excluirServico}>
+              <input type="hidden" name="id" value={s.id} />
+              <button className="perigo">Excluir serviço</button>
+            </form>
+          </div>
+        ))}
+        <details open={!servicos.length}>
+          <summary>Adicionar serviço</summary>
+          <Servico clienteId={cliente.id} />
+        </details>
       </details>
       <form action={acaoHist} className="formulario">
         <input type="hidden" name="id" value={cliente.id} />
