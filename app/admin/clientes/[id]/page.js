@@ -37,12 +37,33 @@ import { ehAdmin } from '@/lib/auth'
 import { somarMeses } from '@/lib/folha'
 import { lerConfigFolha, listarFolhas } from '@/lib/folha-dados'
 import { ehGuia, separarGuias } from '@/lib/guias'
+import Secao from '@/components/Secao'
 
 // Arquivos das notas aparecem só na lista de notas (com o botão de baixar), não em Documentos.
 // Ler e enviar a folha ao eSocial pode levar alguns segundos.
 export const maxDuration = 120
 
 const caminhosDeNotas = (notas) => new Set((notas || []).flatMap((n) => [n.caminho_arquivo, n.caminho_xml]).filter(Boolean))
+
+// Uma nota emitida na lista do escritório.
+function NotaItem({ n, documentos }) {
+  return (
+    <li>
+      <div>
+        <strong>{reais(n.valor)}</strong> · {dataBR(n.data_emissao)}
+        <div className="info">
+          {n.numero ? `Nota nº ${n.numero}` : 'Sem número'}
+          {n.tomador && ` · ${n.tomador}`} · lançada pelo {n.lancada_por === 'escritorio' ? 'escritório' : 'cliente'}
+        </div>
+        <LinksNota nota={n} documentos={documentos} />
+      </div>
+      <form action={excluirNotaEmitida}>
+        <input type="hidden" name="id" value={n.id} />
+        <button className="perigo">Excluir</button>
+      </form>
+    </li>
+  )
+}
 
 export default async function Cliente({ params }) {
   const { id } = await params
@@ -77,6 +98,17 @@ export default async function Cliente({ params }) {
   const anoAtual = isoDe(hojeNaBahia()).slice(0, 4)
   const notasDoAno = (notas || []).filter((n) => String(n.data_emissao).startsWith(`${anoAtual}-`))
   const notasAnterioresAoAno = (notas || []).length - notasDoAno.length
+  // Notas do mês atual e do anterior ficam à vista; as demais do ano, recolhidas.
+  const hojeIso = isoDe(hojeNaBahia())
+  const mesAtual = hojeIso.slice(0, 7)
+  const mesAnterior = somarMeses(mesAtual, -1)
+  const ehRecente = (n) => [mesAtual, mesAnterior].includes(String(n.data_emissao).slice(0, 7))
+  // Em janeiro, o mês anterior é dezembro do ano passado: por isso busca em todas as notas.
+  const notasRecentes = (notas || []).filter(ehRecente)
+  const notasAntigas = notasDoAno.filter((n) => !ehRecente(n))
+  const pedidosEmAberto = (pedidos || []).filter((p) => ['pendente', 'escolher_servico', 'erro'].includes(p.status)).length
+  // Ficha já preenchida (importada ou lida da Receita): fica recolhida.
+  const temFicha = Boolean(cliente.razao_social || cliente.cnae_principal)
   const pendencias = [
     ...(cliente.pendencias || []),
     ...pendenciasAutomaticas({ cliente, socios: socios || [], documentos, hoje: isoDe(hojeNaBahia()) }),
@@ -84,6 +116,8 @@ export default async function Cliente({ params }) {
   // Folha (eSocial): só o administrador vê e envia.
   const verFolha = ehAdmin(usuarioLogado)
   const [folhas, configFolha] = verFolha ? await Promise.all([listarFolhas(supabase, id), lerConfigFolha(supabase, id)]) : [[], null]
+  // Folha aberta só para quem tem empregado (CPF cadastrado na configuração ou folha já feita).
+  const temEmpregado = Boolean(configFolha?.cpfs?.length || folhas?.length)
   const valoresAberto = await lerValoresAberto(supabase, id)
   const hoje = hojeNaBahia()
   const mesSugerido = somarMeses(`${hoje.ano}-${String(hoje.mes).padStart(2, '0')}`, -1)
@@ -123,8 +157,11 @@ export default async function Cliente({ params }) {
             aguardandoPrimeiroAcesso={precisaTrocarSenha(usuario)}
           />
         </div>
-        <div className="caixa">
-          <h2>Ficha cadastral</h2>
+        <Secao
+          titulo="Ficha cadastral"
+          aberta={!temFicha}
+          resumo={temFicha ? `preenchida${pendencias.length ? ` · ${pendencias.length} pendência${pendencias.length > 1 ? 's' : ''}` : ''}` : 'ainda não preenchida'}
+        >
           <FichaCadastral cliente={cliente} socios={socios || []} pendencias={pendencias} />
           <AcoesFicha
             clienteId={id}
@@ -133,19 +170,21 @@ export default async function Cliente({ params }) {
             anexo={cliente.anexo_simples}
             pendencias={cliente.pendencias}
           />
-        </div>
+        </Secao>
         <div className="caixa">
           <h2>Nota fiscal automática (Emissor Nacional)</h2>
           <NotaAutomatica cliente={cliente} servicos={servicos || []} notasAnteriores={notasAnteriores || 0} cnaes={cnaes} />
         </div>
-        <div className="caixa">
-          <h2>Pedidos de nota fiscal</h2>
+        <Secao
+          titulo="Pedidos de nota fiscal"
+          resumo={pedidosEmAberto ? `${pedidosEmAberto} aguardando emissão` : `${(pedidos || []).length} pedido${(pedidos || []).length === 1 ? '' : 's'}`}
+        >
           <details>
             <summary>Novo pedido de nota (pelo escritório)</summary>
             <PedidoNota acaoServidor={pedirNotaPeloEscritorio} sugerir={sugerirServicoEscritorio} clienteId={id} servicos={servicos || []} />
           </details>
           <ListaPedidos pedidos={pedidos || []} acoes={AcoesPedido} servicos={{ [id]: servicos || [] }} />
-        </div>
+        </Secao>
         <div className="caixa">
           <h2>Notas emitidas e prévia de impostos</h2>
           {cliente.regime_tributario === 'Simples Nacional' && ['III', 'IV'].includes(cliente.anexo_simples) ? (
@@ -159,39 +198,41 @@ export default async function Cliente({ params }) {
               ficam guardadas e entram só no cálculo dos últimos 12 meses.
             </p>
           )}
-          {notasDoAno.length ? (
+          {notasRecentes.length ? (
             <ul className="lista">
-              {notasDoAno.map((n) => (
-                <li key={n.id}>
-                  <div>
-                    <strong>{reais(n.valor)}</strong> · {dataBR(n.data_emissao)}
-                    <div className="info">
-                      {n.numero ? `Nota nº ${n.numero}` : 'Sem número'}
-                      {n.tomador && ` · ${n.tomador}`} · lançada pelo {n.lancada_por === 'escritorio' ? 'escritório' : 'cliente'}
-                    </div>
-                    <LinksNota nota={n} documentos={documentos} />
-                  </div>
-                  <form action={excluirNotaEmitida}>
-                    <input type="hidden" name="id" value={n.id} />
-                    <button className="perigo">Excluir</button>
-                  </form>
-                </li>
+              {notasRecentes.map((n) => (
+                <NotaItem key={n.id} n={n} documentos={documentos} />
               ))}
             </ul>
           ) : (
-            <p className="vazio">Nenhuma nota lançada em {anoAtual}.</p>
+            <p className="vazio">Nenhuma nota neste mês nem no mês anterior.</p>
+          )}
+          {notasAntigas.length > 0 && (
+            <details className="mais-notas">
+              <summary>
+                Ver as outras {notasAntigas.length} nota{notasAntigas.length > 1 ? 's' : ''} de {anoAtual}
+              </summary>
+              <ul className="lista">
+                {notasAntigas.map((n) => (
+                  <NotaItem key={n.id} n={n} documentos={documentos} />
+                ))}
+              </ul>
+            </details>
           )}
         </div>
         {verFolha && (
-          <div className="caixa">
-            <h2>Folha de pagamento (eSocial)</h2>
+          <Secao
+            titulo="Folha de pagamento (eSocial)"
+            aberta={temEmpregado}
+            resumo={temEmpregado ? null : 'sem empregado cadastrado'}
+          >
             <FolhaPagamento
               cliente={cliente}
               config={configFolha}
               folhas={folhas}
               mesSugerido={mesSugerido}
             />
-          </div>
+          </Secao>
         )}
         <div className="caixa">
           <h2>Enviar documentos</h2>

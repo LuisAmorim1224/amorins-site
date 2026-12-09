@@ -333,3 +333,20 @@ footer.rodape p + p { margin-top: 8px; }
 .tabela-folha input { width: 110px; }
 .caixa-folha { border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px; margin-top: 12px; }
 .caixa-folha summary { cursor: pointer; }
+
+/* Seções do painel que recolhem (components/Secao.js) */
+details.secao > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+details.secao > summary::-webkit-details-marker { display: none; }
+details.secao > summary h2 { margin-bottom: 0; }
+details.secao > summary h2::before { content: '▸ '; color: var(--azul-vivo, #1a3ba1); }
+details.secao[open] > summary h2::before { content: '▾ '; }
+details.secao > summary .resumo { color: #777; font-size: 0.9em; }
+details.secao[open] > summary { margin-bottom: 12px; }
+details.mais-notas > summary { cursor: pointer; color: #1a3ba1; padding: 10px 0; }
+details.subsecao > summary { cursor: pointer; list-style: none; }
+details.subsecao > summary::-webkit-details-marker { display: none; }
+details.subsecao > summary h3 { display: inline; }
+details.subsecao > summary h3::before { content: '▸ '; }
+details.subsecao[open] > summary h3::before { content: '▾ '; }
+details.subsecao[open] > summary { margin-bottom: 12px; }
+details.subsecao > .formulario, details.subsecao > .caixa { margin-top: 12px; }
