@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { atualizarClienteAsaas, criarAssinatura, criarClienteAsaas, criarCobrancaAvulsa, mudarVencimentoAssinatura } from '@/lib/asaas'
+import { atualizarClienteAsaas, criarAssinatura, criarClienteAsaas, criarCobrancaAvulsa, criarCobrancaOrcamento, mudarVencimentoAssinatura } from '@/lib/asaas'
+import { precoNoCartao } from '@/lib/cartao'
 import { numeroWhatsapp } from '@/lib/cobranca-whatsapp'
 import { competenciaValida, nomeNoArmazenamento } from '@/lib/arquivos-mes'
 import { COOKIE_VER_COMO, ehAdmin, exigirAcessoCliente, exigirAdmin, exigirEquipe } from '@/lib/auth'
@@ -989,4 +990,54 @@ export async function marcarConsultaAtendida(formData) {
     .update({ atendido: formData.get('atendido') === 'sim' })
     .eq('id', formData.get('id'))
   revalidatePath('/admin')
+}
+
+// Link de pagamento do orçamento de regularização para quem consultou o CNPJ no site.
+// Só sai quando o Luis confirma o valor (caixa de confirmação), nunca automático.
+export async function gerarCobrancaConsulta(_estado, formData) {
+  await exigirAdmin()
+  const id = String(formData.get('id'))
+  const valor = Number(String(formData.get('valor') || '').replace(/\./g, '').replace(',', '.'))
+  const forma = String(formData.get('forma') || 'pix-boleto')
+  if (!(valor > 0)) return { erro: 'Informe o valor do orçamento.' }
+  if (formData.get('confirmo') !== 'sim') return { erro: 'Marque a confirmação antes de gerar a cobrança.' }
+  const parcelas = forma === 'pix-boleto' ? 0 : Number(forma.replace(/\D/g, ''))
+  if (forma !== 'pix-boleto' && !(parcelas >= 1 && parcelas <= 12)) return { erro: 'Escolha a forma de pagamento.' }
+
+  const banco = createAdminClient()
+  const { data: consulta } = await banco.from('consultas_cnpj').select('*').eq('id', id).single()
+  if (!consulta) return { erro: 'Consulta não encontrada.' }
+
+  const { ano, mes, dia } = hojeNaBahia()
+  const vence = new Date(Date.UTC(ano, mes - 1, dia + 3)).toISOString().slice(0, 10)
+  const totalCartao = parcelas ? precoNoCartao(valor, parcelas).total : null
+  try {
+    let customerId = consulta.asaas_customer_id
+    if (!customerId) {
+      const cliente = await criarClienteAsaas({
+        id: `consulta-${consulta.id}`,
+        nome: consulta.razao_social || consulta.nome,
+        cpf_cnpj: consulta.cnpj,
+        email: consulta.email,
+        telefone: String(consulta.whatsapp).replace(/^55/, ''),
+      })
+      customerId = cliente.id
+    }
+    const cobranca = await criarCobrancaOrcamento({
+      customerId, valor, parcelas, totalCartao, vencimento: vence,
+      descricao: 'Regularização de CNPJ - Amorins Contábil',
+    })
+    await banco.from('consultas_cnpj').update({
+      asaas_customer_id: customerId,
+      cobranca_id: cobranca.installment || cobranca.id,
+      cobranca_valor: valor,
+      cobranca_forma: forma,
+      cobranca_url: cobranca.invoiceUrl,
+      cobranca_em: new Date().toISOString(),
+    }).eq('id', id)
+  } catch (e) {
+    return { erro: `O Asaas recusou a cobrança: ${e.message}` }
+  }
+  revalidatePath('/admin')
+  return { ok: 'Link de pagamento gerado.' }
 }
