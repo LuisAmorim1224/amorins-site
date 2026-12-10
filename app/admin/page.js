@@ -3,6 +3,7 @@ import { ehAdmin, exigirEquipe } from '@/lib/auth'
 import { clientesDoSocio, ehSocio, filtrarClientes, podeCadastrarClientes } from '@/lib/equipe'
 import Socios from './Socios'
 import { formatarCnpj } from '@/lib/cnpj'
+import { linkWhatsappPara } from '@/lib/consulta-cnpj'
 import { reais } from '@/lib/formato'
 import { ehEmailDeLogin } from '@/lib/login'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -10,7 +11,7 @@ import ListaPedidos from '@/components/cliente/ListaPedidos'
 import AcoesPedido from './AcoesPedido'
 import NovoCliente from './NovoCliente'
 import AtualizarNotas from './AtualizarNotas'
-import { aprovarRecomendacao, excluirRecomendacao } from './acoes'
+import { aprovarRecomendacao, excluirRecomendacao, marcarConsultaAtendida } from './acoes'
 import FotoRecomendacao from './FotoRecomendacao'
 import { assinatura } from '@/lib/recomendacoes'
 import Secao from '@/components/Secao'
@@ -35,6 +36,10 @@ export default async function Admin() {
     ? await supabase.from('recomendacoes').select('*').order('aprovado').order('criado_em', { ascending: false }).limit(30)
     : { data: [] }
   const paraRevisar = (recomendacoes || []).filter((r) => !r.aprovado).length
+  const { data: consultas } = admin
+    ? await supabase.from('consultas_cnpj').select('*').order('atendido').order('criado_em', { ascending: false }).limit(50)
+    : { data: [] }
+  const consultasNovas = (consultas || []).filter((c) => !c.atendido).length
   const { data: listaServicos } = await supabase.from('servicos_nota').select('*').order('nome')
   const servicos = {}
   for (const s of filtrarClientes(user, listaServicos, admin)) (servicos[s.cliente_id] ||= []).push(s)
@@ -106,6 +111,37 @@ export default async function Admin() {
               <p className="vazio">O sócio entra pelo mesmo login do site e só vê os clientes marcados.</p>
               <Socios socios={socios} clientes={(todosClientes || []).map((c) => ({ id: c.id, nome: c.nome }))} />
             </div>
+            <Secao
+              titulo="Consultas de CNPJ pelo site"
+              resumo={consultasNovas ? `${consultasNovas} para atender` : `${consultas?.length || 0} recebidas`}
+              aberta={consultasNovas > 0}
+            >
+              {consultas?.length ? (
+                <ul className="lista">
+                  {consultas.map((c) => (
+                    <li key={c.id}>
+                      <div>
+                        <strong>{c.nome}</strong> · {c.razao_social || 'Empresa'} · CNPJ {formatarCnpj(c.cnpj)}
+                        <div className="info">
+                          {new Date(c.criado_em).toLocaleString('pt-BR', { timeZone: 'America/Bahia', dateStyle: 'short', timeStyle: 'short' })}
+                          {c.resumo ? ` · ${c.resumo}` : ''} · {c.email}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                        <a href={linkWhatsappPara(c)} target="_blank" rel="noreferrer">WhatsApp</a>
+                        <form action={marcarConsultaAtendida}>
+                          <input type="hidden" name="id" value={c.id} />
+                          <input type="hidden" name="atendido" value={c.atendido ? 'nao' : 'sim'} />
+                          <button>{c.atendido ? 'Voltar para a atender' : 'Marcar atendido'}</button>
+                        </form>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="vazio">Nenhuma consulta recebida ainda. (Se der erro, rode supabase/010_consultas_cnpj.sql.)</p>
+              )}
+            </Secao>
             {/* Luis (09/12): recomendações recolhidas e no fim da página. */}
             <Secao
               titulo="Recomendações do site"

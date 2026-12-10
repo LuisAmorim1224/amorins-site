@@ -126,7 +126,30 @@ footer.rodape a { color: #d6e2ff; }
 
 .whatsapp-flutuante { position: fixed; right: 20px; bottom: 20px; z-index: 20; background: #25d366; color: #fff; border-radius: 999px; padding: 12px 18px; font-weight: 600; text-decoration: none; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); display: inline-flex; align-items: center; gap: 8px; }
 
+/* Consulta gratuita de CNPJ (seção de regularização) */
+.consulta-cnpj { margin-top: 36px; background: #fff; border: 2px solid var(--azul-vivo); border-radius: 18px; padding: 28px; display: grid; grid-template-columns: 1fr 1.3fr; gap: 32px; align-items: start; scroll-margin-top: 90px; }
+.consulta-topo h3 { color: #0b1f4d; font-size: 1.4em; margin-bottom: 8px; }
+.consulta-topo p:not(.rotulo) { color: var(--texto-suave); }
+.consulta-cnpj .autorizo a { color: var(--azul-vivo); }
+.consulta-resultado { display: grid; gap: 14px; }
+.consulta-empresa strong { display: block; color: #0b1f4d; font-size: 1.1em; }
+.consulta-empresa span { color: var(--texto-suave); font-size: 0.92em; }
+.consulta-dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.consulta-dados div { background: var(--fundo); border-radius: 10px; padding: 10px 14px; }
+.consulta-dados dt { font-size: 0.8em; color: var(--texto-suave); }
+.consulta-dados dd { font-weight: 600; color: #0b1f4d; }
+.consulta-dados dd.bom { color: #2e7d32; }
+.consulta-dados dd.ruim { color: #c62828; }
+.consulta-alertas { list-style: none; display: grid; gap: 8px; }
+.consulta-alertas li { border-radius: 10px; padding: 10px 14px; font-size: 0.95em; }
+.consulta-alertas li.grave { background: #fdecea; color: #8e1c1c; }
+.consulta-alertas li.atencao { background: #fff4e5; color: #8a4b00; }
+.consulta-ok { background: #e8f5e9; color: #1b5e20; border-radius: 10px; padding: 10px 14px; }
+.consulta-aviso { color: var(--texto-suave); font-size: 0.92em; }
+.consulta-resultado .botao-primario { justify-self: start; }
+
 @media (max-width: 860px) {
+  .consulta-cnpj { grid-template-columns: 1fr; padding: 20px; gap: 18px; }
   .hero .conteudo, .destaque-cnpj, .historia { grid-template-columns: 1fr; }
   .historia .perfil { position: static; }
   .faixa-numeros .conteudo { grid-template-columns: repeat(2, 1fr); }

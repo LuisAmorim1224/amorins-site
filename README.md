@@ -33,6 +33,14 @@ O administrador (você) entra pelo mesmo login e cai na página `/admin`, onde c
 - Comece cada cliente em **Homologação** (nota de teste, sem valor fiscal) e só passe para **Produção** depois de uma nota de teste dar certo.
 - Para rodar: `supabase/005_nfse.sql` no Supabase. A variável `NFSE_CHAVE_CERTIFICADOS` na Vercel é opcional (sem ela, a senha do certificado é cifrada com a chave secreta do Supabase).
 
+### Consulta gratuita de CNPJ (captação)
+
+- Na seção **Regularização de CNPJ** o visitante digita o CNPJ e, para ver o resultado, deixa nome, WhatsApp e e-mail.
+- O site mostra na hora o que a Receita publica (pela BrasilAPI, sem custo): situação cadastral (ativa, inapta, suspensa, baixada) com data e motivo, se é MEI ou Simples e se foi excluído de algum deles. Débitos e declarações em atraso não aparecem: o botão leva ao WhatsApp do contador pedindo o diagnóstico completo.
+- Cada consulta fica em **Consultas de CNPJ pelo site** no `/admin`, com botão de WhatsApp e "Marcar atendido".
+- Limite de 3 consultas por WhatsApp ou por CNPJ a cada 24 horas, e campo escondido contra robôs.
+- Para ativar a gravação: rode `supabase/010_consultas_cnpj.sql` no Supabase. Sem isso a consulta funciona, mas o contato não fica salvo.
+
 ## Como funciona
 
 | Parte | Serviço | Custo |

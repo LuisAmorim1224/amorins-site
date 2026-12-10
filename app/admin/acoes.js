@@ -980,3 +980,13 @@ export async function salvarValoresAberto(_estado, formData) {
   revalidatePath('/cliente')
   return { ok: itens.length ? `${itens.length} valor(es) em aberto salvos. O cliente já vê na Área do Cliente.` : 'Lista limpa: nada em aberto para o cliente.' }
 }
+
+// Consulta de CNPJ do site: marca o contato como atendido (ou volta para "a atender").
+export async function marcarConsultaAtendida(formData) {
+  await exigirAdmin()
+  await createAdminClient()
+    .from('consultas_cnpj')
+    .update({ atendido: formData.get('atendido') === 'sim' })
+    .eq('id', formData.get('id'))
+  revalidatePath('/admin')
+}

@@ -7,6 +7,8 @@ import { COOKIE_VER_COMO, ehEquipe, getUsuario, precisaTrocarSenha } from '@/lib
 import { cookies } from 'next/headers'
 import { cnpjDoEmailDeLogin, emailDeLogin, erroNaNovaSenha } from '@/lib/login'
 import { validarRecomendacao } from '@/lib/recomendacoes'
+import { buscarCnpj } from '@/lib/cnpj'
+import { diagnosticoPublico, LIMITE_POR_DIA, resumoDiagnostico, validarConsulta } from '@/lib/consulta-cnpj'
 
 export async function entrar(_estado, formData) {
   const supabase = await createClient()
@@ -82,4 +84,40 @@ export async function enviarRecomendacao(_estado, formData) {
     return { erro: 'Não foi possível enviar agora. Tente de novo em instantes ou mande pelo WhatsApp.' }
   }
   return ok
+}
+
+// Consulta gratuita de CNPJ no site. O resultado só aparece depois que o visitante deixa
+// nome, WhatsApp e e-mail; o contato fica guardado para o escritório (painel /admin).
+export async function consultarCnpj(_estado, formData) {
+  const { erro, robo, registro } = validarConsulta(Object.fromEntries(formData))
+  if (erro) return { erro }
+  if (robo) return { erro: 'Não foi possível consultar agora. Fale com o contador pelo WhatsApp.' }
+
+  const banco = createAdminClient()
+  // Limite por dia para ninguém usar o site como consulta em massa.
+  const desde = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const { count, error: erroContagem } = await banco
+    .from('consultas_cnpj')
+    .select('id', { count: 'exact', head: true })
+    .or(`whatsapp.eq.${registro.whatsapp},cnpj.eq.${registro.cnpj}`)
+    .gte('criado_em', desde)
+  if (erroContagem) console.error('Consulta de CNPJ: contagem indisponível:', erroContagem.message)
+  else if (count >= LIMITE_POR_DIA) {
+    return { erro: 'Você já fez várias consultas hoje. Fale direto com o contador pelo WhatsApp que ele analisa para você.' }
+  }
+
+  let resultado
+  try {
+    resultado = diagnosticoPublico(await buscarCnpj(registro.cnpj))
+  } catch (e) {
+    return { erro: e?.message || 'A consulta falhou. Tente de novo em instantes.' }
+  }
+
+  const { error } = await banco
+    .from('consultas_cnpj')
+    .insert({ ...registro, razao_social: resultado.razaoSocial || null, resumo: resumoDiagnostico(resultado) })
+  // O visitante vê o resultado mesmo se a gravação falhar; o erro fica no registro da Vercel.
+  if (error) console.error('Erro ao salvar consulta de CNPJ:', error, registro)
+
+  return { resultado }
 }
