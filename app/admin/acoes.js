@@ -2,8 +2,9 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { atualizarClienteAsaas, criarAssinatura, criarClienteAsaas, criarCobrancaAvulsa, criarCobrancaOrcamento, listarCobrancas, mudarVencimentoAssinatura, removerCobranca } from '@/lib/asaas'
-import { precoNoCartao, vencidasParaCartao } from '@/lib/cartao'
+import { atualizarClienteAsaas, criarAssinatura, criarClienteAsaas, criarCobrancaAvulsa, criarCobrancaOrcamento, mudarVencimentoAssinatura } from '@/lib/asaas'
+import { precoNoCartao } from '@/lib/cartao'
+import { gerarAcordoCartao } from '@/lib/acordo-cartao'
 import { numeroWhatsapp } from '@/lib/cobranca-whatsapp'
 import { competenciaValida, nomeNoArmazenamento } from '@/lib/arquivos-mes'
 import { COOKIE_VER_COMO, ehAdmin, exigirAcessoCliente, exigirAdmin, exigirEquipe } from '@/lib/auth'
@@ -1042,33 +1043,17 @@ export async function gerarCobrancaConsulta(_estado, formData) {
   return { ok: 'Link de pagamento gerado.' }
 }
 
-// Acordo das mensalidades vencidas no cartão (só para quem tem mais de duas vencidas).
+// Acordo das mensalidades vencidas no cartão (a partir de MENSALIDADES_VENCIDAS_PARA_CARTAO vencidas).
 // Gera UMA cobrança parcelada no cartão com a soma das vencidas (+ custo do cartão) e apaga as vencidas.
 export async function negociarAtrasoNoCartao(_estado, formData) {
   const id = String(formData.get('id'))
   await exigirAcessoCliente(id)
-  const parcelas = Number(formData.get('parcelas'))
-  if (!(parcelas >= 1 && parcelas <= 12)) return { erro: 'Escolha o número de parcelas.' }
   if (formData.get('confirmo') !== 'sim') return { erro: 'Marque a confirmação antes de gerar o acordo.' }
-
   const { data: cliente } = await createAdminClient().from('clientes').select('*').eq('id', id).single()
-  if (!cliente?.asaas_customer_id) return { erro: 'Cliente sem cobrança no Asaas.' }
   try {
-    const vencidas = vencidasParaCartao(await listarCobrancas(cliente.asaas_customer_id))
-    if (!vencidas.length) return { erro: 'O cartão só vale para quem tem mais de duas mensalidades vencidas.' }
-    const valor = Math.round(vencidas.reduce((t, c) => t + Number(c.value), 0) * 100) / 100
-    const { ano, mes, dia } = hojeNaBahia()
-    await criarCobrancaOrcamento({
-      customerId: cliente.asaas_customer_id,
-      valor,
-      parcelas,
-      totalCartao: precoNoCartao(valor, parcelas).total,
-      vencimento: new Date(Date.UTC(ano, mes - 1, dia + 3)).toISOString().slice(0, 10),
-      descricao: `Acordo de ${vencidas.length} mensalidades em atraso - Amorins Contábil`,
-    })
-    for (const c of vencidas) await removerCobranca(c.id)
+    await gerarAcordoCartao(cliente, Number(formData.get('parcelas')))
   } catch (e) {
-    return { erro: `O Asaas recusou o acordo: ${e.message}` }
+    return { erro: `Não foi possível gerar o acordo: ${e.message}` }
   }
   revalidatePath(`/admin/clientes/${id}`)
   return { ok: 'Acordo no cartão gerado e mensalidades vencidas substituídas.' }
