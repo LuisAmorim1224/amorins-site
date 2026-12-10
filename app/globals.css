@@ -147,9 +147,39 @@ footer.rodape a { color: #d6e2ff; }
 .consulta-ok { background: #e8f5e9; color: #1b5e20; border-radius: 10px; padding: 10px 14px; }
 .consulta-aviso { color: var(--texto-suave); font-size: 0.92em; }
 .consulta-resultado .botao-primario { justify-self: start; }
+.consulta-estimativa { border: 1px solid #d9e3f7; border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; }
+.estimativa-titulo strong { display: block; color: #0b1f4d; }
+.estimativa-titulo span { color: var(--texto-suave); font-size: 0.9em; }
+.consulta-estimativa table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+.consulta-estimativa th { text-align: left; font-weight: 600; color: var(--texto-suave); font-size: 0.85em; border-bottom: 1px solid #e3e8f2; padding: 6px 6px 6px 0; }
+.consulta-estimativa td { padding: 7px 6px 7px 0; border-bottom: 1px solid #eef1f7; vertical-align: top; }
+.consulta-estimativa td small { display: block; color: var(--texto-suave); font-size: 0.85em; }
+.consulta-estimativa th:nth-child(n+3), .consulta-estimativa td:nth-last-child(-n+2) { text-align: right; white-space: nowrap; }
+.consulta-estimativa tfoot td { border-bottom: none; }
+.consulta-cnpj > * { min-width: 0; }
+.consulta-estimativa .so-celular { display: none; }
+.consulta-estimativa tfoot td[colspan] { text-align: right; color: var(--texto-suave); }
+.consulta-estimativa tr.desconto td:last-child { color: #2e7d32; }
+.consulta-estimativa tr.total td { font-weight: 700; color: #0b1f4d; font-size: 1.08em; border-top: 2px solid #0b1f4d; }
+.calculadora-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.calculadora-campos label { display: grid; gap: 4px; font-size: 0.88em; color: var(--texto-suave); }
+.calculadora-campos input { padding: 8px 10px; border: 1px solid #cfd8ea; border-radius: 8px; font-size: 1em; }
+.calculadora-campos label.marcar { display: flex; align-items: center; gap: 8px; align-self: end; padding-bottom: 8px; }
+.pagamento { display: grid; gap: 6px; font-size: 0.92em; border-top: 1px dashed #d9e3f7; padding-top: 10px; }
+.pagamento select { padding: 6px 8px; border: 1px solid #cfd8ea; border-radius: 8px; font-size: 1em; }
+.pagamento-total, .pagamento small { color: var(--texto-suave); }
+.procuracao ol { padding-left: 20px; display: grid; gap: 6px; font-size: 0.92em; }
+.procuracao small { color: var(--texto-suave); font-size: 0.85em; }
+.consulta-estimativa .botao-secundario { justify-self: start; color: var(--azul); border: 1px solid var(--azul-vivo); background: #fff; padding: 10px 18px; font-size: 0.95em; cursor: pointer; font-family: inherit; }
+.consulta-estimativa .botao-secundario:hover { background: #eef4ff; }
+.estimativa-nota { color: var(--texto-suave); font-size: 0.85em; background: var(--fundo); border-radius: 8px; padding: 8px 12px; }
 
 @media (max-width: 860px) {
   .consulta-cnpj { grid-template-columns: 1fr; padding: 20px; gap: 18px; }
+  .consulta-estimativa { padding: 12px; }
+  .consulta-estimativa .periodo { display: none; }
+  .consulta-estimativa .so-celular { display: inline; }
+  .consulta-estimativa tfoot td.rotulo-total { text-align: left; }
   .hero .conteudo, .destaque-cnpj, .historia { grid-template-columns: 1fr; }
   .historia .perfil { position: static; }
   .faixa-numeros .conteudo { grid-template-columns: repeat(2, 1fr); }
@@ -373,3 +403,6 @@ details.subsecao > summary h3::before { content: '▸ '; }
 details.subsecao[open] > summary h3::before { content: '▾ '; }
 details.subsecao[open] > summary { margin-bottom: 12px; }
 details.subsecao > .formulario, details.subsecao > .caixa { margin-top: 12px; }
+.form-cobranca-consulta { display: grid; gap: 8px; max-width: 460px; margin-top: 8px; font-size: 0.92em; }
+.form-cobranca-consulta label { display: grid; gap: 4px; }
+.form-cobranca-consulta label.autorizo { display: flex; gap: 6px; align-items: center; }

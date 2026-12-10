@@ -21,6 +21,7 @@ import FichaCadastral from '@/components/FichaCadastral'
 import PrimeiroAcesso from '@/components/PrimeiroAcesso'
 import TrocarSenha from '@/components/TrocarSenha'
 import { cobrancaEmAberto, listarCobrancas } from '@/lib/asaas'
+import { vencidasParaCartao } from '@/lib/cartao'
 import { clienteEmTeste, ehEquipe, getUsuario, precisaTrocarSenha } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sairDoModoCliente } from '@/app/admin/acoes'
@@ -206,6 +207,14 @@ export default async function AreaDoCliente() {
         <div className="caixa" id="honorarios">
           <h2>Honorários</h2>
           <Cobrancas cobrancas={cobrancas} erro={erroCobrancas} />
+          {vencidasParaCartao(cobrancas).length > 0 && (
+            <p className="vazio">
+              Tem mais de duas mensalidades em atraso? Dá para parcelar no cartão de crédito.{' '}
+              <a href={linkWhatsapp('Olá! Quero parcelar no cartão as mensalidades em atraso.')} target="_blank" rel="noreferrer">
+                Fale com o contador
+              </a>.
+            </p>
+          )}
         </div>
 
         {!teste && (

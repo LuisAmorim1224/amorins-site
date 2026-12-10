@@ -15,6 +15,7 @@ import { aprovarRecomendacao, excluirRecomendacao, marcarConsultaAtendida } from
 import FotoRecomendacao from './FotoRecomendacao'
 import { assinatura } from '@/lib/recomendacoes'
 import Secao from '@/components/Secao'
+import CobrarConsulta from './CobrarConsulta'
 
 export const metadata = { title: 'Administração · Amorins Contábil' }
 export const maxDuration = 300
@@ -126,6 +127,7 @@ export default async function Admin() {
                           {new Date(c.criado_em).toLocaleString('pt-BR', { timeZone: 'America/Bahia', dateStyle: 'short', timeStyle: 'short' })}
                           {c.resumo ? ` · ${c.resumo}` : ''} · {c.email}
                         </div>
+                        <CobrarConsulta consulta={c} />
                       </div>
                       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                         <a href={linkWhatsappPara(c)} target="_blank" rel="noreferrer">WhatsApp</a>
