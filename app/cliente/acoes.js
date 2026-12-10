@@ -8,6 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { emitirPedido, sugerirServicoDoPedido } from '@/lib/nfse'
 import { criarPedido, dataValida, valorEmReais } from '@/lib/pedidos'
 import { resumoSugestao } from '@/lib/servicos'
+import { gerarAcordoCartao } from '@/lib/acordo-cartao'
 
 const texto = (v, max = 500) => String(v || '').trim().slice(0, max)
 
@@ -114,4 +115,21 @@ export async function excluirNotaLancada(formData) {
     .eq('cliente_id', user.id)
     .eq('lancada_por', 'cliente')
   revalidatePath('/cliente')
+}
+
+// ---------- Mensalidades vencidas no cartão ----------
+
+// O cliente escolhe as parcelas e vai direto para a página de pagamento do Asaas.
+export async function pagarVencidasNoCartao(_estado, formData) {
+  const user = await exigirCliente()
+  if (user.teste) return { erro: 'Modo teste: nenhuma cobrança foi criada.' }
+  const { data: cliente } = await createAdminClient().from('clientes').select('*').eq('id', user.id).single()
+  try {
+    const { url } = await gerarAcordoCartao(cliente, Number(formData.get('parcelas')))
+    revalidatePath('/cliente')
+    return { url }
+  } catch (e) {
+    console.error('Acordo no cartão (cliente):', e)
+    return { erro: 'Não foi possível gerar o pagamento agora. Tente de novo ou fale com o contador.' }
+  }
 }

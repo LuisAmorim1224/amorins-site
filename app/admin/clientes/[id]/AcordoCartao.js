@@ -5,7 +5,7 @@ import { negociarAtrasoNoCartao } from '../../acoes'
 import { opcoesCartao } from '@/lib/cartao'
 import { formatarReais } from '@/lib/obrigacoes-atraso'
 
-// Só aparece quando o cliente tem mais de duas mensalidades vencidas.
+// Só aparece quando o cliente tem mensalidade vencida (lib/cartao.js).
 export default function AcordoCartao({ clienteId, vencidas }) {
   const [estado, acao, enviando] = useActionState(negociarAtrasoNoCartao, {})
   const total = Math.round(vencidas.reduce((t, c) => t + Number(c.value), 0) * 100) / 100
@@ -31,7 +31,7 @@ export default function AcordoCartao({ clienteId, vencidas }) {
       </label>
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 'normal' }}>
         <input type="checkbox" name="confirmo" value="sim" required />
-        Confirmo: gerar {escolhida.parcelas}x de {formatarReais(escolhida.parcela)} no cartão e apagar as {vencidas.length} mensalidades vencidas no Asaas.
+        Confirmo: gerar {escolhida.parcelas}x de {formatarReais(escolhida.parcela)} no cartão e apagar no Asaas a(s) {vencidas.length} mensalidade(s) vencida(s).
       </label>
       {estado.erro && <p className="erro">{estado.erro}</p>}
       {estado.ok && <p className="ok">{estado.ok}</p>}
