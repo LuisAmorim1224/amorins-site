@@ -2,14 +2,14 @@
 
 import { useActionState, useEffect, useState } from 'react'
 import { pagarVencidasNoCartao } from '@/app/cliente/acoes'
-import { opcoesCartao } from '@/lib/cartao'
+import { CARTAO_HONORARIOS, opcoesCartao } from '@/lib/cartao'
 import { formatarReais } from '@/lib/obrigacoes-atraso'
 
 // Área do Cliente: mensalidades vencidas pagas no cartão, à vista ou parcelado.
 export default function PagarNoCartao({ vencidas }) {
   const [estado, acao, gerando] = useActionState(pagarVencidasNoCartao, {})
   const total = Math.round(vencidas.reduce((t, c) => t + Number(c.value), 0) * 100) / 100
-  const opcoes = opcoesCartao(total)
+  const opcoes = opcoesCartao(total, CARTAO_HONORARIOS)
   const [n, setN] = useState(opcoes.length)
   const escolhida = opcoes.find((o) => o.parcelas === Number(n)) || opcoes[0]
 
