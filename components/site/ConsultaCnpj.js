@@ -4,6 +4,53 @@ import { useActionState, useEffect } from 'react'
 import { consultarCnpj } from '@/app/acoes'
 import { linkWhatsapp } from '@/lib/contato'
 import { mensagemDiagnostico } from '@/lib/consulta-cnpj'
+import { formatarReais } from '@/lib/obrigacoes-atraso'
+
+function Estimativa({ e }) {
+  return (
+    <div className="consulta-estimativa">
+      <p className="estimativa-titulo">
+        <strong>Estimativa do que falta entregar</strong>
+        <span>Obrigações que essa empresa deveria ter entregue desde {e.desde}, pelo regime que aparece na Receita.</span>
+      </p>
+      <table>
+        <thead>
+          <tr><th>Obrigação</th><th className="periodo">Período</th><th>Qtd.</th><th>Valor</th></tr>
+        </thead>
+        <tbody>
+          {e.itens.map((i) => (
+            <tr key={i.codigo}>
+              <td>{i.nome}<small>{formatarReais(i.precoUnitario)} por {i.unidade}<span className="so-celular"> · {i.periodo}</span></small></td>
+              <td className="periodo">{i.periodo}</td>
+              <td>{i.quantidade}</td>
+              <td>{formatarReais(i.valor)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          {e.desconto > 0 && (
+            <>
+              <tr><td colSpan={2} className="rotulo-total">Subtotal</td><td className="periodo" /><td>{formatarReais(e.subtotal)}</td></tr>
+              <tr className="desconto"><td colSpan={2} className="rotulo-total">Desconto do pacote ({e.percentualDesconto}%)</td><td className="periodo" /><td>− {formatarReais(e.desconto)}</td></tr>
+            </>
+          )}
+          <tr className="total">
+            <td colSpan={2} className="rotulo-total">{e.minimoAplicado ? 'Valor mínimo da regularização' : 'Total estimado'}</td>
+            <td className="periodo" />
+            <td>{formatarReais(e.total)}</td>
+          </tr>
+        </tfoot>
+      </table>
+      <p className="estimativa-nota">
+        <strong>É uma estimativa.</strong> As declarações que já foram entregues só aparecem no relatório
+        do e-CAC: no diagnóstico completo a gente confirma o que realmente falta e o valor pode diminuir.
+        Valores para empresa sem movimento ou com pouco movimento. Multas e impostos em atraso não estão
+        incluídos e podem ser parcelados.
+        {e.estadual && ' Por ser comércio ou indústria, pode haver também obrigações de ICMS no estado, que conferimos no diagnóstico.'}
+      </p>
+    </div>
+  )
+}
 
 // "11222333000181" enquanto digita -> "11.222.333/0001-81"
 function mascaraCnpj(e) {
@@ -15,7 +62,7 @@ function mascaraCnpj(e) {
     .replace(/(\d{4})(\d)/, '$1-$2')
 }
 
-function Resultado({ r }) {
+export function Resultado({ r }) {
   const whats = linkWhatsapp(mensagemDiagnostico(r))
   return (
     <div className="consulta-resultado">
@@ -35,13 +82,14 @@ function Resultado({ r }) {
       ) : (
         <p className="consulta-ok">Nenhum alerta no cadastro público da Receita.</p>
       )}
+      {r.estimativa && <Estimativa e={r.estimativa} />}
       <p className="consulta-aviso">
         Esta é a parte pública do cadastro. <strong>Débitos, declarações em atraso, dívida ativa e
         pendências no Simples não aparecem aqui</strong>: eles só são vistos no relatório de situação
         fiscal, que o contador consulta direto no e-CAC.
       </p>
       <a href={whats} className="botao-primario" target="_blank" rel="noreferrer">
-        Quero o diagnóstico completo
+        {r.estimativa ? 'Quero regularizar: confirmar o orçamento' : 'Quero o diagnóstico completo'}
       </a>
     </div>
   )
