@@ -161,6 +161,9 @@ footer.rodape a { color: #d6e2ff; }
 .consulta-estimativa tfoot td[colspan] { text-align: right; color: var(--texto-suave); }
 .consulta-estimativa tr.desconto td:last-child { color: #2e7d32; }
 .consulta-estimativa tr.total td { font-weight: 700; color: #0b1f4d; font-size: 1.08em; border-top: 2px solid #0b1f4d; }
+.calculadora-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.calculadora-campos label { display: grid; gap: 4px; font-size: 0.88em; color: var(--texto-suave); }
+.calculadora-campos input { padding: 8px 10px; border: 1px solid #cfd8ea; border-radius: 8px; font-size: 1em; }
 .estimativa-nota { color: var(--texto-suave); font-size: 0.85em; background: var(--fundo); border-radius: 8px; padding: 8px 12px; }
 
 @media (max-width: 860px) {
