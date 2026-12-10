@@ -2,8 +2,8 @@
 
 import { useActionState, useEffect, useState } from 'react'
 import { consultarCnpj } from '@/app/acoes'
-import { CNPJ_ESCRITORIO, linkWhatsapp } from '@/lib/contato'
-import { formatarCnpj } from '@/lib/cnpj'
+import { CPF_CONTADOR, linkWhatsapp } from '@/lib/contato'
+import { formatarCpf } from '@/lib/cnpj'
 import { opcoesCartao } from '@/lib/cartao'
 import { mensagemDiagnostico, mensagemProcuracao } from '@/lib/consulta-cnpj'
 import { formatarReais, LIMITES_CALCULADORA, orcamentoCalculadora } from '@/lib/obrigacoes-atraso'
@@ -138,7 +138,7 @@ function Calculadora({ tipo, quantidades, mudar, orcamento, titulo, texto, child
   )
 }
 
-// Passo a passo da autorização de acesso (antiga procuração) no e-CAC, para o CNPJ do escritório.
+// Passo a passo da autorização de acesso (antiga procuração) no e-CAC, para o CPF do contador.
 function Procuracao({ r, titulo }) {
   return (
     <div className="consulta-estimativa procuracao">
@@ -153,7 +153,7 @@ function Procuracao({ r, titulo }) {
         <li>Entre em <a href="https://servicos.receitafederal.gov.br" target="_blank" rel="noreferrer">servicos.receitafederal.gov.br</a> com a sua conta gov.br.</li>
         <li>Clique no seu nome (perfil) e em <strong>Representar</strong>: escolha o CNPJ {r.cnpj}.</li>
         <li>Abra <strong>Controle de Acesso</strong> &gt; <strong>Minhas Autorizações de Acesso</strong> &gt; <strong>+ Nova Autorização</strong>.</li>
-        <li>Informe o CNPJ da Amorins Contábil: <strong>{formatarCnpj(CNPJ_ESCRITORIO)}</strong>.</li>
+        <li>Informe o CPF do contador Luis Sergio Amorim: <strong>{formatarCpf(CPF_CONTADOR)}</strong>.</li>
         <li>Validade de 5 anos, marque <strong>Todos os serviços</strong> e assine com o código do app gov.br.</li>
       </ol>
       <a href={linkWhatsapp(mensagemProcuracao(r))} className="botao-secundario" target="_blank" rel="noreferrer">

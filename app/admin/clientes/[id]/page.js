@@ -18,6 +18,8 @@ import LinksNota from '@/components/cliente/LinksNota'
 import AtivarCobranca from './AtivarCobranca'
 import MudarVencimento from './MudarVencimento'
 import CobrancaAvulsa from './CobrancaAvulsa'
+import AcordoCartao from './AcordoCartao'
+import { vencidasParaCartao } from '@/lib/cartao'
 import { precisaTrocarSenha } from '@/lib/auth'
 import { cnpjDoEmailDeLogin, ehEmailDeLogin } from '@/lib/login'
 import ListaPedidos from '@/components/cliente/ListaPedidos'
@@ -271,6 +273,12 @@ export default async function Cliente({ params }) {
             erro={erroCobrancas}
             whatsapp={{ nome: cliente.nome_fantasia || cliente.nome, telefone: cliente.telefone || cliente.telefone_receita }}
           />
+          {vencidasParaCartao(cobrancas).length > 0 && (
+            <details style={{ marginTop: 16 }}>
+              <summary>Acordo das mensalidades vencidas no cartão</summary>
+              <AcordoCartao clienteId={id} vencidas={vencidasParaCartao(cobrancas)} />
+            </details>
+          )}
           <details style={{ marginTop: 16 }}>
             <summary>Gerar cobrança avulsa (mês em atraso, serviço extra)</summary>
             <CobrancaAvulsa clienteId={id} valorSugerido={cliente.valor_honorario} />
