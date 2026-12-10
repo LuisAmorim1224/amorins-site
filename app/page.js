@@ -1,3 +1,4 @@
+import ConsultaCnpj from '@/components/site/ConsultaCnpj'
 import FormRecomendacao from '@/components/site/FormRecomendacao'
 import MenuSite from '@/components/site/MenuSite'
 import { assinatura, inicial } from '@/lib/recomendacoes'
@@ -186,8 +187,11 @@ export default async function Inicio() {
               <span>MEI desenquadrado</span>
             </div>
             <div className="acoes" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <a href={WHATS_REGULARIZAR} className="botao-primario" target="_blank" rel="noreferrer">
-                Quero regularizar meu CNPJ
+              <a href="#consulta-cnpj" className="botao-primario">
+                Consultar meu CNPJ grátis
+              </a>
+              <a href={WHATS_REGULARIZAR} className="botao-secundario escuro" target="_blank" rel="noreferrer">
+                Falar com o contador
               </a>
             </div>
           </div>
@@ -209,6 +213,9 @@ export default async function Inicio() {
               <div><h3>Empresa em dia, de verdade</h3><p>Certidão emitida e acompanhamento mensal para o problema não voltar.</p></div>
             </div>
           </div>
+        </div>
+        <div className="conteudo">
+          <ConsultaCnpj />
         </div>
       </section>
 
