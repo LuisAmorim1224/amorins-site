@@ -31,6 +31,7 @@ import { listarDocumentos } from '@/lib/documentos'
 import { isoDe, pendenciasAutomaticas } from '@/lib/ficha'
 import { createClient } from '@/lib/supabase/server'
 import { hojeNaBahia } from '@/lib/vencimento'
+import { atividadeDoCliente } from '@/lib/atividade'
 
 export const metadata = { title: 'Área do Cliente · Amorins Contábil' }
 
@@ -100,6 +101,8 @@ export default async function AreaDoCliente() {
     .filter((n) => String(n.data_emissao).startsWith(hoje.slice(0, 7)))
     .reduce((t, n) => t + Number(n.valor), 0)
   const pedidosAbertos = (pedidos || []).filter((p) => p.status === 'pendente').length
+  // Só comércio não emite NFS-e: sem "Emitir nota fiscal" nem lançamento de notas de serviço.
+  const emiteNfse = atividadeDoCliente(cliente).emiteNfse
   const nome = cliente?.nome_fantasia || cliente?.nome || 'cliente'
 
   return (
@@ -108,7 +111,7 @@ export default async function AreaDoCliente() {
       <nav className="submenu">
         <a href="#inicio">Início</a>
         <a href="#guias">Guias</a>
-        <a href="#notas">Notas fiscais</a>
+        {emiteNfse && <a href="#notas">Notas fiscais</a>}
         <a href="#impostos">Impostos</a>
         <a href="#arquivos-mes">Arquivos do mês</a>
         <a href="#documentos">Documentos</a>
@@ -167,18 +170,24 @@ export default async function AreaDoCliente() {
           </div>
         )}
 
-        <div className="caixa" id="notas">
-          <h2>Emitir nota fiscal</h2>
-          <PedidoNota />
-          <h3 className="subtitulo">Seus pedidos</h3>
-          <ListaPedidos pedidos={pedidos || []} />
-        </div>
+        {emiteNfse && (
+          <div className="caixa" id="notas">
+            <h2>Emitir nota fiscal</h2>
+            <PedidoNota />
+            <h3 className="subtitulo">Seus pedidos</h3>
+            <ListaPedidos pedidos={pedidos || []} />
+          </div>
+        )}
 
         <div className="caixa" id="impostos">
           <h2>Faturamento e prévia de impostos</h2>
           {cliente && <PreviaImpostos cliente={cliente} notas={notas || []} hoje={hoje} />}
-          <h3 className="subtitulo">Notas emitidas</h3>
-          <NotasEmitidas notas={notas || []} documentos={documentos} podeLancar={!cliente?.nfse_ativa} />
+          {emiteNfse && (
+            <>
+              <h3 className="subtitulo">Notas emitidas</h3>
+              <NotasEmitidas notas={notas || []} documentos={documentos} podeLancar={!cliente?.nfse_ativa} />
+            </>
+          )}
         </div>
 
         <div className="caixa" id="arquivos-mes">

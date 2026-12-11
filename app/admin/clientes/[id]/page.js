@@ -40,6 +40,8 @@ import { somarMeses } from '@/lib/folha'
 import { lerConfigFolha, listarFolhas } from '@/lib/folha-dados'
 import { ehGuia, separarGuias } from '@/lib/guias'
 import Secao from '@/components/Secao'
+import AtividadeCliente from './AtividadeCliente'
+import { atividadeDoCliente } from '@/lib/atividade'
 
 // Arquivos das notas aparecem só na lista de notas (com o botão de baixar), não em Documentos.
 // Ler e enviar a folha ao eSocial pode levar alguns segundos.
@@ -111,6 +113,8 @@ export default async function Cliente({ params }) {
   const pedidosEmAberto = (pedidos || []).filter((p) => ['pendente', 'escolher_servico', 'erro'].includes(p.status)).length
   // Ficha já preenchida (importada ou lida da Receita): fica recolhida.
   const temFicha = Boolean(cliente.razao_social || cliente.cnae_principal)
+  // Serviço, comércio ou misto pelos CNAEs: só comércio não vê as notas de serviço na Área do Cliente.
+  const atividade = atividadeDoCliente(cliente)
   const pendencias = [
     ...(cliente.pendencias || []),
     ...pendenciasAutomaticas({ cliente, socios: socios || [], documentos, hoje: isoDe(hojeNaBahia()) }),
@@ -173,6 +177,13 @@ export default async function Cliente({ params }) {
             pendencias={cliente.pendencias}
           />
         </Secao>
+        <Secao
+          titulo="Serviço ou comércio"
+          aberta={atividade.classe === 'sem_cnae'}
+          resumo={`${atividade.rotulo}${atividade.manual ? ' (corrigido)' : ''}${atividade.emiteNfse ? '' : ' · sem notas de serviço'}`}
+        >
+          <AtividadeCliente clienteId={id} atividade={atividade} />
+        </Secao>
         <div className="caixa">
           <h2>Nota fiscal automática (Emissor Nacional)</h2>
           <NotaAutomatica cliente={cliente} servicos={servicos || []} notasAnteriores={notasAnteriores || 0} cnaes={cnaes} />
@@ -181,6 +192,9 @@ export default async function Cliente({ params }) {
           titulo="Pedidos de nota fiscal"
           resumo={pedidosEmAberto ? `${pedidosEmAberto} aguardando emissão` : `${(pedidos || []).length} pedido${(pedidos || []).length === 1 ? '' : 's'}`}
         >
+          {!atividade.emiteNfse && (
+            <p className="vazio">Cliente classificado como só comércio: ele não vê esta parte na Área do Cliente.</p>
+          )}
           <details>
             <summary>Novo pedido de nota (pelo escritório)</summary>
             <PedidoNota acaoServidor={pedirNotaPeloEscritorio} sugerir={sugerirServicoEscritorio} clienteId={id} servicos={servicos || []} />

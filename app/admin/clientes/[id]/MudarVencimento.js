@@ -13,7 +13,7 @@ export default function MudarVencimento({ clienteId, diaAtual }) {
         <input name="dia" required inputMode="numeric" type="number" min={1} max={28} defaultValue={diaAtual || 5} />
       </label>
       <p className="vazio">
-        Vale a partir da próxima cobrança. A cobrança que já está em aberto continua com a data antiga.
+        Muda também a parcela que já está em aberto (mesmo valor, só a data). Parcela já vencida não muda.
       </p>
       {estado.erro && <p className="erro">{estado.erro}</p>}
       {estado.ok && <p className="ok">{estado.ok}</p>}
