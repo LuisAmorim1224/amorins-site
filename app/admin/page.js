@@ -15,6 +15,7 @@ import { aprovarRecomendacao, excluirRecomendacao, marcarConsultaAtendida } from
 import FotoRecomendacao from './FotoRecomendacao'
 import { assinatura } from '@/lib/recomendacoes'
 import Secao from '@/components/Secao'
+import { atividadeDoCliente } from '@/lib/atividade'
 import CobrarConsulta from './CobrarConsulta'
 
 export const metadata = { title: 'Administração · Amorins Contábil' }
@@ -85,6 +86,8 @@ export default async function Admin() {
                     </a>
                     <div className="info">
                       {ehEmailDeLogin(c.email) ? `Acesso pelo CNPJ ${formatarCnpj(c.cpf_cnpj)}` : c.email}
+                      {' · '}
+                      {atividadeDoCliente(c).rotulo}
                     </div>
                   </div>
                   <div className="info">

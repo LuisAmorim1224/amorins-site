@@ -7,6 +7,7 @@ import { tipoDocumento } from '@/lib/ficha'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { emitirPedido, sugerirServicoDoPedido } from '@/lib/nfse'
 import { criarPedido, dataValida, valorEmReais } from '@/lib/pedidos'
+import { atividadeDoCliente } from '@/lib/atividade'
 import { resumoSugestao } from '@/lib/servicos'
 import { gerarAcordoCartao } from '@/lib/acordo-cartao'
 
@@ -42,9 +43,18 @@ export async function sugerirServicoCliente(descricao) {
   return resumoSugestao(await sugerirServicoDoPedido(createAdminClient(), user.id, texto(descricao, 1000)))
 }
 
+const SO_COMERCIO = 'Sua empresa tem só atividade de comércio e não emite nota fiscal de serviço. Fale com o escritório se precisar.'
+
+// Só comércio não emite NFS-e (lib/atividade.js).
+async function emiteNfse(supabase, clienteId) {
+  const { data } = await supabase.from('clientes').select('*').eq('id', clienteId).single()
+  return atividadeDoCliente(data).emiteNfse
+}
+
 export async function pedirNota(_estado, formData) {
   const user = await exigirCliente()
   const supabase = createAdminClient()
+  if (!(await emiteNfse(supabase, user.id))) return { erro: SO_COMERCIO }
   const r = await criarPedido(supabase, user.id, formData, { simular: user.teste })
   if (r.erro) return { erro: r.erro }
   if (r.simulado) return { ok: resumoSimulacao(r) }
@@ -79,6 +89,7 @@ const NADA_ENVIADO = 'Modo teste: nada foi enviado.'
 
 export async function lancarNota(_estado, formData) {
   const user = await exigirCliente()
+  if (!(await emiteNfse(createAdminClient(), user.id))) return { erro: SO_COMERCIO }
   if (user.teste) return { ok: NADA_ENVIADO }
   const { data: cliente } = await createAdminClient().from('clientes').select('nfse_ativa').eq('id', user.id).single()
   if (cliente?.nfse_ativa) return { erro: 'Para emitir uma nota, use "Emitir nota fiscal".' }

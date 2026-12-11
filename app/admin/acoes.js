@@ -231,10 +231,12 @@ export async function mudarDiaVencimento(_estado, formData) {
   const supabase = createAdminClient()
   const { data: cliente } = await supabase.from('clientes').select('*').eq('id', id).single()
   if (!cliente) return { erro: 'Cliente não encontrado.' }
-  if (cliente.dia_vencimento === dia) return { ok: `O vencimento já é todo dia ${dia}.` }
+  // Mesmo dia com assinatura ativa: roda de novo para acertar a parcela em aberto que ficou com a data antiga.
+  if (cliente.dia_vencimento === dia && !cliente.asaas_subscription_id) return { ok: `O vencimento já é todo dia ${dia}.` }
+  let mudanca = null
   if (cliente.asaas_subscription_id) {
     try {
-      await mudarVencimentoAssinatura({ subscriptionId: cliente.asaas_subscription_id, diaVencimento: dia })
+      mudanca = await mudarVencimentoAssinatura({ subscriptionId: cliente.asaas_subscription_id, diaVencimento: dia })
     } catch (e) {
       return { erro: `O Asaas recusou a mudança: ${e.message}` }
     }
@@ -242,8 +244,16 @@ export async function mudarDiaVencimento(_estado, formData) {
   await supabase.from('clientes').update({ dia_vencimento: dia }).eq('id', id)
   revalidatePath(`/admin/clientes/${id}`)
   revalidatePath('/admin')
+  revalidatePath('/cliente')
+  const br = (d) => d.split('-').reverse().join('/')
+  const parcelas = mudanca?.parcelas || []
+  const emAberto = parcelas.length
+    ? ` Parcela em aberto: ${parcelas.map((p) => `${br(p.de)} → ${br(p.para)}`).join(', ')}.`
+    : mudanca
+      ? ' Não havia parcela em aberto para mudar.'
+      : ''
   return {
-    ok: `Vencimento mudado para todo dia ${dia}. Vale a partir da próxima cobrança; a que já está em aberto continua com a data antiga.`,
+    ok: `Vencimento mudado para todo dia ${dia}.${emAberto}${mudanca ? ` Próxima cobrança gerada pelo Asaas: ${br(mudanca.proxima)}.` : ''}`,
   }
 }
 
@@ -1057,4 +1067,26 @@ export async function negociarAtrasoNoCartao(_estado, formData) {
   }
   revalidatePath(`/admin/clientes/${id}`)
   return { ok: 'Acordo no cartão gerado e mensalidades vencidas substituídas.' }
+}
+
+// ---------- Serviço ou comércio (pelos CNAEs) ----------
+
+// Corrige a classificação automática. Vazio volta para a automática.
+export async function salvarAtividadeCliente(_estado, formData) {
+  const id = String(formData.get('id'))
+  await exigirAcessoCliente(id)
+  const escolha = String(formData.get('atividade') || '')
+  if (escolha && !['servico', 'comercio', 'misto'].includes(escolha)) return { erro: 'Opção inválida.' }
+  const { error } = await createAdminClient()
+    .from('clientes')
+    .update({ atividade_manual: escolha || null })
+    .eq('id', id)
+  if (error) {
+    console.error('Erro ao salvar atividade do cliente:', error)
+    return { erro: 'Não foi possível salvar. Rode antes o supabase/012_atividade_cliente.sql no Supabase.' }
+  }
+  revalidatePath(`/admin/clientes/${id}`)
+  revalidatePath('/admin')
+  revalidatePath('/cliente')
+  return { ok: escolha ? 'Classificação corrigida.' : 'Voltou para a classificação automática pelos CNAEs.' }
 }
