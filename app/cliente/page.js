@@ -20,6 +20,7 @@ import PreviaImpostos from '@/components/cliente/PreviaImpostos'
 import FichaCadastral from '@/components/FichaCadastral'
 import PrimeiroAcesso from '@/components/PrimeiroAcesso'
 import TrocarSenha from '@/components/TrocarSenha'
+import InstalarApp from '@/components/app/InstalarApp'
 import { cobrancaEmAberto, listarCobrancas } from '@/lib/asaas'
 import { vencidasParaCartao } from '@/lib/cartao'
 import PagarNoCartao from '@/components/cliente/PagarNoCartao'
@@ -226,6 +227,8 @@ export default async function AreaDoCliente() {
             <TrocarSenha />
           </div>
         )}
+
+        {!teste && <InstalarApp />}
       </main>
     </>
   )

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { ehEquipe, getUsuario } from '@/lib/auth'
 import FormLogin from './FormLogin'
+import InstalarApp from '@/components/app/InstalarApp'
 
 export const metadata = { title: 'Área do Cliente · Amorins Contábil' }
 
@@ -19,6 +20,7 @@ export default async function Login() {
       <p className="vazio" style={{ marginTop: 16, textAlign: 'center' }}>
         Esqueceu a senha? Fale com a gente pelo (71) 99945-4356.
       </p>
+      <InstalarApp />
     </main>
   )
 }
