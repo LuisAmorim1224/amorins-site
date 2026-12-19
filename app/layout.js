@@ -1,6 +1,7 @@
 import './globals.css'
 import Rastreamento from '@/components/site/Rastreamento'
 import { SITE_URL, NOME_SITE } from '@/lib/site'
+import RegistrarApp from '@/components/app/RegistrarApp'
 
 const TITULO = 'Amorins Contábil · Contador online e regularização de CNPJ em todo o Brasil'
 const DESCRICAO =
@@ -21,7 +22,11 @@ export const metadata = {
   },
   // Código de verificação do Google Search Console (conta amorinscontabil). Não remover.
   verification: { google: 'AjPL5QaMtwNFIx-BgpSXAXx1Q_ECWdmSsGuSjrV5JK8' },
+  // Aplicativo da Área do Cliente instalado na tela inicial do iPhone.
+  appleWebApp: { capable: true, title: 'Amorins', statusBarStyle: 'default' },
 }
+
+export const viewport = { themeColor: '#071a3d' }
 
 export default function RootLayout({ children }) {
   return (
@@ -29,6 +34,7 @@ export default function RootLayout({ children }) {
       <body>
         {children}
         <Rastreamento />
+        <RegistrarApp />
       </body>
     </html>
   )
